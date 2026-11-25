@@ -1,0 +1,12 @@
+import { Router } from "express";
+import { controller as c } from "./controller.js";
+import { operationSchema, confirmSchema } from "./validation.js";
+import { validate } from "../../middlewares/security.js";
+import { wrap } from "../../utils/errors.js";
+const r = Router();
+r.get("/config", c.config);
+r.get("/operations", wrap(c.list));
+r.post("/operations", validate(operationSchema), wrap(c.prepare));
+r.post("/operations/:id/confirm", validate(confirmSchema), wrap(c.confirm));
+r.post("/operations/:id/fail", wrap(c.fail));
+export default r;

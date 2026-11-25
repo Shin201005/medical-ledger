@@ -1,0 +1,10 @@
+import { Router } from "express";
+import { controller as c } from "./controller.js";
+import { organizationSchema } from "./validation.js";
+import { roles, validate } from "../../middlewares/security.js";
+import { wrap } from "../../utils/errors.js";
+const r = Router();
+r.use(roles("ADMIN"));
+r.get("/", wrap(c.list));
+r.post("/", validate(organizationSchema), wrap(c.create));
+export default r;
