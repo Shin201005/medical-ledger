@@ -1,0 +1,99 @@
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { BrowserQRCodeReader, IScannerControls } from "@zxing/browser";
+import { api } from "../../services/api";
+import { Card, Field, Action, ErrorBox } from "../../components/UI";
+export function Verify() {
+  const [params] = useSearchParams();
+  const [code, setCode] = useState(params.get("code") || ""),
+    [hash, setHash] = useState(""),
+    [result, setResult] = useState<any>(),
+    [error, setError] = useState("");
+  const video = useRef<HTMLVideoElement>(null),
+    controls = useRef<IScannerControls>();
+  useEffect(() => () => controls.current?.stop(), []);
+  return (
+    <>
+      <h1>Xác minh hồ sơ công khai</h1>
+      <p>Kiểm tra hồ sơ mà không truy cập dữ liệu y tế cá nhân.</p>
+      <Card title="Tra cứu mã hồ sơ">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setError("");
+            setResult(undefined);
+            try {
+              setResult(
+                await api(
+                  "/verify/" +
+                    encodeURIComponent(code) +
+                    (hash ? "?hash=" + encodeURIComponent(hash) : ""),
+                ),
+              );
+            } catch (e) {
+              setError((e as Error).message);
+            }
+          }}
+        >
+          <Field
+            label="Mã hồ sơ"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            required
+          />
+          <Field
+            label="SHA-256 bản mã (tùy chọn, để kiểm tra tính toàn vẹn)"
+            value={hash}
+            onChange={(e) => setHash(e.target.value)}
+            placeholder="0x…"
+          />
+          <button>Xác minh</button>
+        </form>
+        <Action
+          onClick={async () => {
+            controls.current?.stop();
+            controls.current =
+              await new BrowserQRCodeReader().decodeFromVideoDevice(
+                undefined,
+                video.current!,
+                (result) => {
+                  if (result) {
+                    const raw = result.getText();
+                    try {
+                      const url = new URL(raw);
+                      setCode(url.searchParams.get("code") || raw);
+                    } catch {
+                      setCode(raw);
+                    }
+                    controls.current?.stop();
+                  }
+                },
+              );
+          }}
+        >
+          Quét QR bằng camera
+        </Action>
+        <video ref={video} className="camera" />
+        <ErrorBox error={error} />
+      </Card>
+      {result && (
+        <Card title="Kết quả trên Blockchain">
+          <p>Tồn tại: {result.exists ? "Có" : "Không"}</p>
+          <p>Hiệu lực: {result.valid ? "Còn hiệu lực" : "Không có hiệu lực"}</p>
+          <p>Đình chỉ: {result.invalidated ? "Có" : "Không"}</p>
+          <p>
+            Tính toàn vẹn:{" "}
+            {result.integrity === null
+              ? "Chưa đối chiếu — chưa cung cấp hash"
+              : result.integrity
+                ? "Khớp"
+                : "Không khớp"}
+          </p>
+          <p className="muted">
+            Không hiển thị tên, mã bệnh, BHYT, CID hoặc tài liệu y tế.
+          </p>
+        </Card>
+      )}
+    </>
+  );
+}
