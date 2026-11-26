@@ -1,0 +1,2586 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Medical Ledger API",
+    "version": "2.1.0"
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "accessToken"
+      }
+    },
+    "schemas": {
+      "MedicalProductInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "organizationId",
+          "code",
+          "name",
+          "quantity",
+          "unit",
+          "price"
+        ],
+        "properties": {
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "price": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9]\\d{0,12})(\\.\\d{1,2})?$"
+              },
+              {
+                "type": "number",
+                "minimum": 0
+              }
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/auth/csrf": {
+      "get": {
+        "summary": "Lấy CSRF trước đăng nhập",
+        "tags": ["auth"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": []
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "summary": "Đăng nhập",
+        "tags": ["auth"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": ["email", "password"],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "summary": "Xoay refresh token",
+        "tags": ["auth"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "summary": "Thu hồi phiên",
+        "tags": ["auth"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ALL",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "summary": "Tài khoản hiện tại",
+        "tags": ["auth"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ALL"
+      }
+    },
+    "/users": {
+      "get": {
+        "summary": "Danh sách tài khoản theo phạm vi",
+        "tags": ["users"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ADMIN, ISSUER, HOLDER"
+      },
+      "post": {
+        "summary": "Cấp tài khoản",
+        "tags": ["users"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ADMIN",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string"
+                  },
+                  "wallet": {
+                    "type": "string"
+                  },
+                  "organizationId": {
+                    "type": "string"
+                  },
+                  "profile": {
+                    "type": "string"
+                  },
+                  "insuranceId": {
+                    "type": "string"
+                  }
+                },
+                "required": ["email", "name", "password", "role"],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{id}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "tags": ["Accounts"],
+        "responses": {
+          "200": {
+            "description": "Account detail without password/session secrets"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not authorized"
+          },
+          "409": {
+            "description": "Duplicate email or pending identity verification"
+          },
+          "422": {
+            "description": "Invalid fields/current password"
+          }
+        },
+        "summary": "ADMIN views user details and identity profile"
+      },
+      "patch": {
+        "tags": ["Accounts"],
+        "responses": {
+          "200": {
+            "description": "Account detail without password/session secrets"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not authorized"
+          },
+          "409": {
+            "description": "Duplicate email or pending identity verification"
+          },
+          "422": {
+            "description": "Invalid fields/current password"
+          }
+        },
+        "summary": "ADMIN edits user; identity changes reset eKYC, all user sessions revoked",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 150
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "insuranceId": {
+                    "type": "string"
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": ["ADMIN", "ISSUER", "HOLDER", "MANAGER"]
+                  },
+                  "organizationId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "nullable": true
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/hospitals": {
+      "get": {
+        "summary": "Danh sách cơ sở",
+        "tags": ["hospitals"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ADMIN"
+      },
+      "post": {
+        "summary": "Tạo cơ sở",
+        "tags": ["hospitals"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ADMIN",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                },
+                "required": ["name", "code"],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/doctors": {
+      "get": {
+        "summary": "Profile trong phạm vi",
+        "tags": ["doctors"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ALL"
+      },
+      "post": {
+        "summary": "Cập nhật profile",
+        "tags": ["doctors"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ADMIN",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "userId": {
+                    "type": "string"
+                  },
+                  "data": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["userId", "data"],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/patients": {
+      "get": {
+        "summary": "Profile trong phạm vi",
+        "tags": ["patients"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ALL"
+      },
+      "post": {
+        "summary": "Cập nhật profile",
+        "tags": ["patients"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ADMIN",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "userId": {
+                    "type": "string"
+                  },
+                  "data": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["userId", "data"],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/records": {
+      "get": {
+        "summary": "Kho hồ sơ trong phạm vi",
+        "tags": ["records"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ALL"
+      },
+      "post": {
+        "summary": "Mã hóa và pin IPFS; chưa phát hành",
+        "tags": ["records"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ISSUER",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ownerId": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "icd10": {
+                    "type": "string"
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "recordType": {
+                    "type": "string",
+                    "enum": ["MEDICAL", "LICENSE"]
+                  },
+                  "insuranceId": {
+                    "type": "string"
+                  }
+                },
+                "required": ["ownerId", "title", "file"],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/records/{id}": {
+      "get": {
+        "summary": "Chi tiết đã kiểm tra object scope",
+        "tags": ["records"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: HOLDER, ISSUER, MANAGER",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/records/{id}/file": {
+      "get": {
+        "summary": "Tải giải mã có kiểm tra GCM/hash",
+        "tags": ["records"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: HOLDER, ISSUER",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/records/{id}/prescription": {
+      "post": {
+        "summary": "Thêm dữ liệu cấu trúc trước phát hành",
+        "tags": ["records"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ISSUER",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "object"
+                  }
+                },
+                "required": ["data"],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/records/{id}/lab": {
+      "post": {
+        "summary": "Thêm dữ liệu cấu trúc trước phát hành",
+        "tags": ["records"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ISSUER",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "object"
+                  }
+                },
+                "required": ["data"],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/prescriptions/{recordId}": {
+      "get": {
+        "summary": "Đơn thuốc thuộc hồ sơ",
+        "tags": ["prescriptions"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: HOLDER, ISSUER, MANAGER",
+        "parameters": [
+          {
+            "name": "recordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/consent/{id}": {
+      "get": {
+        "summary": "Lịch sử chia sẻ của chủ sở hữu",
+        "tags": ["consent"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: HOLDER",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/blockchain/config": {
+      "get": {
+        "summary": "ABI, chainId và địa chỉ",
+        "tags": ["blockchain"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ALL"
+      }
+    },
+    "/blockchain/operations": {
+      "get": {
+        "summary": "Giao dịch của tài khoản",
+        "tags": ["blockchain"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ALL"
+      },
+      "post": {
+        "summary": "Chuẩn bị calldata đã phân quyền",
+        "tags": ["blockchain"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ADMIN, ISSUER, HOLDER, MANAGER",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": ["ISSUE"]
+                      },
+                      "recordId": {
+                        "type": "string"
+                      }
+                    },
+                    "required": ["kind", "recordId"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": ["GRANT"]
+                      },
+                      "recordId": {
+                        "type": "string"
+                      },
+                      "granteeId": {
+                        "type": "string"
+                      },
+                      "duration": {
+                        "type": "integer",
+                        "minimum": 60,
+                        "maximum": 2592000
+                      }
+                    },
+                    "required": ["kind", "recordId", "granteeId", "duration"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": ["REVOKE"]
+                      },
+                      "recordId": {
+                        "type": "string"
+                      },
+                      "granteeId": {
+                        "type": "string"
+                      }
+                    },
+                    "required": ["kind", "recordId", "granteeId"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": ["INVALIDATE"]
+                      },
+                      "recordId": {
+                        "type": "string"
+                      },
+                      "reason": {
+                        "type": "string"
+                      }
+                    },
+                    "required": ["kind", "recordId", "reason"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": ["WHITELIST"]
+                      },
+                      "userId": {
+                        "type": "string"
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": ["kind", "userId", "enabled"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": ["kind", "userId"],
+                    "properties": {
+                      "kind": {
+                        "enum": ["SCOPE"]
+                      },
+                      "userId": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/blockchain/operations/{id}/confirm": {
+      "post": {
+        "summary": "Kiểm chứng receipt và đồng bộ DB",
+        "tags": ["blockchain"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ALL",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "txHash": {
+                    "type": "string"
+                  }
+                },
+                "required": ["txHash"],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/blockchain/operations/{id}/fail": {
+      "post": {
+        "summary": "Đánh dấu hủy ký, giữ PENDING_SYNC",
+        "tags": ["blockchain"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ALL",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/ekyc": {
+      "get": {
+        "summary": "Yêu cầu định danh trong phạm vi",
+        "tags": ["ekyc"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ADMIN, HOLDER"
+      },
+      "post": {
+        "summary": "Gửi ảnh mã hóa vào queue",
+        "tags": ["ekyc"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: HOLDER",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "card": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "selfie": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": ["card", "selfie"],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ekyc/{id}/review": {
+      "post": {
+        "summary": "Xét duyệt thủ công",
+        "tags": ["ekyc"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ADMIN",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "enum": ["APPROVED", "REJECTED"]
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": ["decision", "reason"],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/verify/{id}": {
+      "get": {
+        "summary": "Xác minh công khai, không PII",
+        "tags": ["verify"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hash",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-fA-F]{64}$"
+            }
+          }
+        ]
+      }
+    },
+    "/audit": {
+      "get": {
+        "summary": "Nhật ký đã lọc phạm vi",
+        "tags": ["audit"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ADMIN, MANAGER"
+      }
+    },
+    "/system/health": {
+      "get": {
+        "summary": "Kiểm tra các adapter",
+        "tags": ["system"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ADMIN"
+      }
+    },
+    "/laboratories/clean-csv": {
+      "post": {
+        "summary": "Pandas làm sạch CSV",
+        "tags": ["laboratories"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ISSUER",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": ["file"],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/images/enhance-xray": {
+      "post": {
+        "summary": "Gaussian và CLAHE",
+        "tags": ["images"],
+        "responses": {
+          "200": {
+            "description": "Thành công; envelope {data} bằng schema response của API.md"
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Sai vai trò, phạm vi hoặc CSRF"
+          },
+          "409": {
+            "description": "Xung đột trạng thái/idempotency"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "503": {
+            "description": "Dịch vụ phụ thuộc chưa sẵn sàng"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Roles: ISSUER",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": ["file"],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/change-password": {
+      "post": {
+        "summary": "Đổi mật khẩu hiện tại, hủy mọi session và xóa cookie",
+        "tags": ["auth"],
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "currentPassword",
+                  "newPassword",
+                  "confirmPassword"
+                ],
+                "properties": {
+                  "currentPassword": {
+                    "type": "string",
+                    "maxLength": 128
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "minLength": 12,
+                    "maxLength": 72,
+                    "description": "Tối đa 72 byte UTF-8; khác mật khẩu hiện tại"
+                  },
+                  "confirmPassword": {
+                    "type": "string",
+                    "maxLength": 72
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{data:{changed:true,loginRequired:true}}; mọi session bị hủy, cookie bị xóa"
+          },
+          "401": {
+            "description": "Chưa đăng nhập/phiên hết hạn"
+          },
+          "403": {
+            "description": "CSRF/Origin không hợp lệ"
+          },
+          "422": {
+            "description": "Mật khẩu hiện tại sai, mật khẩu mới không đạt hoặc xác nhận không khớp"
+          },
+          "429": {
+            "description": "Quá 5 lần thử lỗi trong 15 phút"
+          }
+        }
+      }
+    },
+    "/auth/wallet/challenge": {
+      "post": {
+        "summary": "Yêu cầu chữ ký liên kết ví, nonce5 phút gắn session/mạng/contract",
+        "tags": ["auth"],
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["wallet"],
+                "properties": {
+                  "wallet": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{40}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "401": {
+            "description": "Session hết hạn"
+          },
+          "403": {
+            "description": "CSRF/role"
+          },
+          "409": {
+            "description": "Ví trùng hoặc đã có hồ sơ/quyền"
+          },
+          "422": {
+            "description": "Chữ ký/password/challenge/mạng không hợp lệ"
+          },
+          "429": {
+            "description": "Giới hạn request"
+          }
+        }
+      }
+    },
+    "/auth/wallet/confirm": {
+      "post": {
+        "summary": "Xác minh ví và mật khẩu, hủy mọi session sau thành công",
+        "tags": ["auth"],
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "signature", "currentPassword"],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "signature": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{130}$"
+                  },
+                  "currentPassword": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "401": {
+            "description": "Session hết hạn"
+          },
+          "403": {
+            "description": "CSRF/role"
+          },
+          "409": {
+            "description": "Ví trùng hoặc đã có hồ sơ/quyền"
+          },
+          "422": {
+            "description": "Chữ ký/password/challenge/mạng không hợp lệ"
+          },
+          "429": {
+            "description": "Giới hạn request"
+          }
+        }
+      }
+    },
+    "/products": {
+      "get": {
+        "tags": ["Medical products"],
+        "summary": "Paginated products (pageSize 10 or 15); search q; organizationId filter",
+        "description": "ADMIN: all organizations; ISSUER: own organization only. Other roles forbidden. CSRF required for writes.",
+        "responses": {
+          "200": {
+            "description": "Success; wrapped in data unless export"
+          },
+          "403": {
+            "description": "Role or organization forbidden"
+          },
+          "422": {
+            "description": "Validation failed"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "type": "integer",
+              "enum": [10, 15]
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "in": "query",
+            "name": "organizationId",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": ["Medical products"],
+        "summary": "Create a product",
+        "description": "ADMIN: all organizations; ISSUER: own organization only. Other roles forbidden. CSRF required for writes.",
+        "responses": {
+          "403": {
+            "description": "Role or organization forbidden"
+          },
+          "422": {
+            "description": "Validation failed"
+          },
+          "201": {
+            "description": "Success; wrapped in data unless export"
+          },
+          "409": {
+            "description": "Code already exists; entire write rolled back"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MedicalProductInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/{id}": {
+      "get": {
+        "tags": ["Medical products"],
+        "summary": "Product detail",
+        "description": "ADMIN: all organizations; ISSUER: own organization only. Other roles forbidden. CSRF required for writes.",
+        "responses": {
+          "200": {
+            "description": "Success; wrapped in data unless export"
+          },
+          "403": {
+            "description": "Role or organization forbidden"
+          },
+          "422": {
+            "description": "Validation failed"
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Medical products"],
+        "summary": "Update editable fields",
+        "description": "ADMIN: all organizations; ISSUER: own organization only. Other roles forbidden. CSRF required for writes.",
+        "responses": {
+          "200": {
+            "description": "Success; wrapped in data unless export"
+          },
+          "403": {
+            "description": "Role or organization forbidden"
+          },
+          "422": {
+            "description": "Validation failed"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MedicalProductInput"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Medical products"],
+        "summary": "Soft delete product",
+        "description": "ADMIN: all organizations; ISSUER: own organization only. Other roles forbidden. CSRF required for writes.",
+        "responses": {
+          "200": {
+            "description": "Success; wrapped in data unless export"
+          },
+          "403": {
+            "description": "Role or organization forbidden"
+          },
+          "422": {
+            "description": "Validation failed"
+          }
+        }
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ]
+    },
+    "/products/copy": {
+      "post": {
+        "tags": ["Medical products"],
+        "summary": "Copy 1–100 visible products with new IDs/codes",
+        "description": "ADMIN: all organizations; ISSUER: own organization only. Other roles forbidden. CSRF required for writes.",
+        "responses": {
+          "403": {
+            "description": "Role or organization forbidden"
+          },
+          "422": {
+            "description": "Validation failed"
+          },
+          "201": {
+            "description": "Success; wrapped in data unless export"
+          },
+          "409": {
+            "description": "Code already exists; entire write rolled back"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["ids"],
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/bulk-delete": {
+      "post": {
+        "tags": ["Medical products"],
+        "summary": "Soft delete 1–100 visible products atomically",
+        "description": "ADMIN: all organizations; ISSUER: own organization only. Other roles forbidden. CSRF required for writes.",
+        "responses": {
+          "200": {
+            "description": "Success; wrapped in data unless export"
+          },
+          "403": {
+            "description": "Role or organization forbidden"
+          },
+          "422": {
+            "description": "Validation failed"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["ids"],
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/import": {
+      "post": {
+        "tags": ["Medical products"],
+        "summary": "Atomic CSV/JSON import: 1–100 rows, max 5 MB; no upsert",
+        "description": "ADMIN: all organizations; ISSUER: own organization only. Other roles forbidden. CSRF required for writes.",
+        "responses": {
+          "403": {
+            "description": "Role or organization forbidden"
+          },
+          "422": {
+            "description": "Validation failed"
+          },
+          "201": {
+            "description": "Success; wrapped in data unless export"
+          },
+          "409": {
+            "description": "Code already exists; entire write rolled back"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "organizationId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/ocr": {
+      "post": {
+        "tags": ["Medical products"],
+        "summary": "Read a PNG/JPEG label using existing EasyOCR; never automatically save",
+        "description": "ADMIN: all organizations; ISSUER: own organization only. Other roles forbidden. CSRF required for writes.",
+        "responses": {
+          "200": {
+            "description": "Success; wrapped in data unless export"
+          },
+          "403": {
+            "description": "Role or organization forbidden"
+          },
+          "422": {
+            "description": "Validation failed"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/export": {
+      "get": {
+        "tags": ["Medical products"],
+        "summary": "Export filtered products: format=csv or json, maximum 10000 rows",
+        "description": "ADMIN: all organizations; ISSUER: own organization only. Other roles forbidden. CSRF required for writes.",
+        "responses": {
+          "200": {
+            "description": "Success; wrapped in data unless export"
+          },
+          "403": {
+            "description": "Role or organization forbidden"
+          },
+          "422": {
+            "description": "Validation failed"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "format",
+            "schema": {
+              "type": "string",
+              "enum": ["csv", "json"]
+            }
+          }
+        ]
+      }
+    },
+    "/auth/profile": {
+      "get": {
+        "tags": ["Accounts"],
+        "responses": {
+          "200": {
+            "description": "Account detail without password/session secrets"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not authorized"
+          },
+          "409": {
+            "description": "Duplicate email or pending identity verification"
+          },
+          "422": {
+            "description": "Invalid fields/current password"
+          }
+        },
+        "summary": "Authenticated user views own account and identity profile"
+      },
+      "patch": {
+        "tags": ["Accounts"],
+        "responses": {
+          "200": {
+            "description": "Account detail without password/session secrets"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not authorized"
+          },
+          "409": {
+            "description": "Duplicate email or pending identity verification"
+          },
+          "422": {
+            "description": "Invalid fields/current password"
+          }
+        },
+        "summary": "Update own name/email, verify current password and revoke sessions",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["currentPassword"],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 150
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "currentPassword": {
+                    "type": "string",
+                    "format": "password"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/images/lab/mechanisms": {
+      "get": {
+        "tags": ["Image learning lab"],
+        "summary": "List 15 introductory image-processing mechanisms; all authenticated roles",
+        "responses": {
+          "200": {
+            "description": "Data wrapper with 15 catalog entries"
+          },
+          "401": {
+            "description": "Login required"
+          }
+        }
+      }
+    },
+    "/images/lab": {
+      "post": {
+        "tags": ["Image learning lab"],
+        "summary": "Show each intermediate image and explanation; no database or eKYC writes",
+        "description": "All authenticated roles; CSRF required. 1 input image, optional reference for face only. 5 MB per image. Preview max side 640px. Images are not persisted as records.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["mechanism", "file"],
+                "properties": {
+                  "mechanism": {
+                    "type": "string",
+                    "enum": [
+                      "grayscale",
+                      "brightness",
+                      "contrast",
+                      "negative",
+                      "histogram",
+                      "clahe",
+                      "gaussian",
+                      "median",
+                      "bilateral",
+                      "sharpen",
+                      "restore",
+                      "threshold",
+                      "morphology",
+                      "edges",
+                      "face"
+                    ]
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "reference": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Data wrapper with mechanism, bounded PNG data URLs for every step, explanation, operation, parameters, parents, metrics, warnings and summary"
+          },
+          "401": {
+            "description": "Login required"
+          },
+          "413": {
+            "description": "Maximum 5 MB per image"
+          },
+          "422": {
+            "description": "Invalid image/mechanism or reference not allowed"
+          },
+          "429": {
+            "description": "30 processing requests per minute per user"
+          },
+          "503": {
+            "description": "AI/model unavailable or processing timeout"
+          }
+        }
+      }
+    }
+  }
+}
