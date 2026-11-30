@@ -11,9 +11,7 @@ export function ChangePassword() {
     <>
       <h1>Đổi mật khẩu</h1>
       <Card title="Bảo mật tài khoản">
-        <p>
-          Mật khẩu mới cần ít nhất 12 ký tự.
-        </p>
+        <p>Mật khẩu mới cần ít nhất 12 ký tự.</p>
         <form
           onSubmit={async (event) => {
             event.preventDefault();

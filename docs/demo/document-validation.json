@@ -1,0 +1,21 @@
+{
+  "pages": 16,
+  "tables": 12,
+  "checks": [
+    "DOCX ZIP integrity",
+    "16 sections/pages without overflow",
+    "required roles and workflows present",
+    "no replacement character",
+    "visual review of permission matrix, errors and final checklist"
+  ],
+  "files": {
+    "Huong_dan_demo_chuc_nang_va_phan_quyen_Medical_Ledger.docx": {
+      "bytes": 54912,
+      "sha256": "2d8ef08e5ae97d566ad1b0b083d8a3fa667cfd78139fcf5f2ccf4ce0f3555a59"
+    },
+    "Huong_dan_demo_chuc_nang_va_phan_quyen_Medical_Ledger.pdf": {
+      "bytes": 415172,
+      "sha256": "4f74f4eac7a511c02306871760beefb7bb032159bec979164c4ca85bcad94d93"
+    }
+  }
+}

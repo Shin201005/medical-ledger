@@ -1,0 +1,65 @@
+# Optional 3-node authenticated Cassandra demo. Use alongside docker-compose.yml.
+services:
+  cassandra:
+    environment: &audit_node
+      CASSANDRA_DC: datacenter1
+      CASSANDRA_RACK: rack1
+      CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+      CASSANDRA_SEEDS: cassandra
+      MAX_HEAP_SIZE: 512M
+      HEAP_NEWSIZE: 128M
+      CASSANDRA_USERNAME: ${CASSANDRA_USERNAME}
+      CASSANDRA_PASSWORD: ${CASSANDRA_PASSWORD}
+    command: &audit_command
+      - bash
+      - -ec
+      - |
+        sed -i 's/^authenticator:.*/authenticator: PasswordAuthenticator/; s/^authorizer:.*/authorizer: CassandraAuthorizer/' /etc/cassandra/cassandra.yaml
+        exec /usr/local/bin/docker-entrypoint.sh cassandra -f
+    healthcheck: &audit_health
+      test: [CMD-SHELL, "bash -c 'echo > /dev/tcp/127.0.0.1/9042'"]
+      interval: 15s
+      timeout: 5s
+      retries: 40
+      start_period: 90s
+  cassandra2:
+    image: cassandra:4.1
+    environment: *audit_node
+    command: *audit_command
+    healthcheck: *audit_health
+    volumes: [cassandra2_data:/var/lib/cassandra]
+    depends_on:
+      cassandra: {condition: service_healthy}
+    restart: unless-stopped
+  cassandra3:
+    image: cassandra:4.1
+    environment: *audit_node
+    command: *audit_command
+    healthcheck: *audit_health
+    volumes: [cassandra3_data:/var/lib/cassandra]
+    depends_on:
+      cassandra2: {condition: service_healthy}
+    restart: unless-stopped
+  audit-init:
+    user: "0:0"
+    profiles: [audit-maintenance]
+    build:
+      context: .
+      dockerfile: docker/node.Dockerfile
+    env_file: .env
+    environment:
+      CASSANDRA_HOST: cassandra,cassandra2,cassandra3
+    volumes:
+      - ./.env.audit-admin:/run/audit-admin.env:ro
+    command: [node, scripts/init-audit-cluster.mjs]
+    depends_on:
+      cassandra3: {condition: service_healthy}
+  backend:
+    environment: &audit_app
+      CASSANDRA_HOST: cassandra,cassandra2,cassandra3
+      AUDIT_AUTO_SCHEMA: "false"
+  worker:
+    environment: *audit_app
+volumes:
+  cassandra2_data:
+  cassandra3_data:

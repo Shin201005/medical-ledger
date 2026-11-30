@@ -1,3 +1,8 @@
+import {
+  privateBinding,
+  calculateCommitment,
+  chainHash,
+} from "../../services/record-commitment.js";
 import { randomUUID } from "node:crypto";
 import { Op } from "sequelize";
 import { db, User, Consent, Profile } from "../../config/db.js";
@@ -7,10 +12,15 @@ import { env } from "../../config/env.js";
 import { encrypt, decrypt, digest } from "../../services/crypto.js";
 import { ipfs } from "../../services/ipfs.js";
 import { registry, codeHash, chainHealth } from "../../services/blockchain.js";
-import { assertRecordNetwork, assertSafeWallet } from "../../services/network.js";
+import {
+  assertRecordNetwork,
+  assertSafeWallet,
+} from "../../services/network.js";
 import { audit } from "../../services/audit.js";
 export const recordView = (r) => ({
   id: r.id,
+  blockchainHash: r.metadata?.anchorHash || r.recordHash || null,
+  hashScheme: r.metadata?.hashScheme || "sha256-ciphertext-legacy",
   recordType: r.metadata?.recordType || "MEDICAL",
   ownerId: r.ownerId,
   issuerId: r.issuerId,
@@ -139,22 +149,28 @@ export async function create(u, input, file, key) {
       "PATIENT_NOT_VERIFIED",
     );
     assertSafeWallet(owner.wallet);
-    if (input.insuranceId) {
-      const profile =
-        (await Profile.findOne({
-          where: { userId: owner.id, kind: "PATIENT" },
-          transaction,
-        })) ||
-        (await Profile.findOne({
-          where: { userId: owner.id, kind: "DOCTOR" },
-          transaction,
-        }));
+    const profile =
+      (await Profile.findOne({
+        where: { userId: owner.id, kind: "PATIENT" },
+        transaction,
+      })) ||
+      (await Profile.findOne({
+        where: { userId: owner.id, kind: "DOCTOR" },
+        transaction,
+      }));
+    const insuranceId = profile?.data?.insuranceId;
+    if (input.insuranceId)
       assert(
-        profile?.data?.insuranceId === input.insuranceId,
+        insuranceId === input.insuranceId,
         422,
         "PATIENT_INSURANCE_MISMATCH",
       );
-    }
+    if ((input.recordType || "MEDICAL") === "MEDICAL")
+      assert(
+        /^(?:\d{10}|\d{12}|[A-Z]{2}\d{13})$/.test(insuranceId || ""),
+        422,
+        "MEDICAL_BINDING_REQUIRED",
+      );
     if (input.recordType === "LICENSE")
       assert(
         await Profile.findOne({
@@ -164,10 +180,11 @@ export async function create(u, input, file, key) {
         422,
         "LICENSE_HOLDER_MUST_BE_DOCTOR",
       );
+    const recordId = randomUUID();
     return records.findOrCreate({
       where: { issuerId: u.id, idempotencyKey: key },
       defaults: {
-        id: randomUUID(),
+        id: recordId,
         ownerId: input.ownerId,
         title: input.title,
         icd10: input.icd10 || null,
@@ -178,6 +195,15 @@ export async function create(u, input, file, key) {
         metadata: {
           recordType: input.recordType || "MEDICAL",
           intendedChainId: env.chainId,
+          ...((input.recordType || "MEDICAL") === "MEDICAL"
+            ? privateBinding(
+                insuranceId,
+                input.icd10,
+                recordId,
+                env.keys,
+                env.keyId,
+              )
+            : {}),
         },
       },
       transaction,
@@ -200,8 +226,17 @@ export async function create(u, input, file, key) {
       env.keyId,
     );
     const cid = await ipfs.pin(encrypted);
+    const anchorHash = calculateCommitment(
+      { ...r.toJSON(), cid, recordHash: digest(encrypted) },
+      env.keys,
+    );
     await r.update({
       cid,
+      metadata: {
+        ...r.metadata,
+        anchorHash,
+        storageProvider: process.env.STORAGE_PROVIDER || "local",
+      },
       recordHash: digest(encrypted),
       keyId: env.keyId,
       status: "PENDING_SYNC",
@@ -228,7 +263,10 @@ export async function download(u, id) {
       codeHash(id),
     );
     assert(
-      check.exists && !check.invalidated && check.recordHash === r.recordHash,
+      check.exists &&
+        !check.invalidated &&
+        check.recordHash === chainHash(r) &&
+        calculateCommitment(r, env.keys) === chainHash(r),
       409,
       "CHAIN_INTEGRITY_FAILURE",
     );
@@ -240,7 +278,12 @@ export async function download(u, id) {
       409,
       "CHAIN_INTEGRITY_FAILURE",
     );
-  const bytes = decrypt(await ipfs.get(r.cid), env.keys, r.id, r.recordHash);
+  const bytes = decrypt(
+    await ipfs.get(r.cid, r.metadata?.storageProvider),
+    env.keys,
+    r.id,
+    r.recordHash,
+  );
   await audit(u.id, "RECORD_DOWNLOADED", r.id);
   return { bytes, mime: r.mime };
 }

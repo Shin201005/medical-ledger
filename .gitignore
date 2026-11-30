@@ -19,6 +19,11 @@ demo-output.json
 !.env.local.example
 !.env.sepolia-deploy.example
 deployment-sepolia*.json
-
-/docs/*
-!/docs/openapi.json
+*.md
+*.MD
+*.txt
+*.TXT
+*.docx
+*.DOCX
+*.pdf
+*.PDF

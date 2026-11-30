@@ -1,0 +1,62 @@
+{
+  "cidLengths": {
+    "v0": 46,
+    "v1": 59
+  },
+  "network": "Hardhat local EVM",
+  "solidity": "0.8.24",
+  "note": "Local gas units; 1 gwei is an illustration, not a testnet fee quote. Public view via eth_call has no transaction fee.",
+  "rows": [
+    {
+      "operation": "deploy",
+      "gasUsed": "2369429",
+      "atOneGweiETH": "0.002369429"
+    },
+    {
+      "operation": "whitelist issuer",
+      "gasUsed": "46630",
+      "atOneGweiETH": "0.00004663"
+    },
+    {
+      "operation": "whitelist manager",
+      "gasUsed": "46630",
+      "atOneGweiETH": "0.00004663"
+    },
+    {
+      "operation": "scope issuer",
+      "gasUsed": "46442",
+      "atOneGweiETH": "0.000046442"
+    },
+    {
+      "operation": "scope manager",
+      "gasUsed": "46442",
+      "atOneGweiETH": "0.000046442"
+    },
+    {
+      "operation": "issueMedicalRecord CIDv0 46 chars",
+      "gasUsed": "189913",
+      "atOneGweiETH": "0.000189913"
+    },
+    {
+      "operation": "issueMedicalRecord",
+      "gasUsed": "190069",
+      "atOneGweiETH": "0.000190069"
+    },
+    {
+      "operation": "grantDoctorAccess",
+      "gasUsed": "52044",
+      "atOneGweiETH": "0.000052044"
+    },
+    {
+      "operation": "revokeDoctorAccess",
+      "gasUsed": "27413",
+      "atOneGweiETH": "0.000027413"
+    },
+    {
+      "operation": "invalidateRecord",
+      "gasUsed": "36002",
+      "atOneGweiETH": "0.000036002"
+    }
+  ],
+  "verifyMedicalRecordEstimate": "38792"
+}

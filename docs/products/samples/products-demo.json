@@ -1,0 +1,146 @@
+[
+  {
+    "code": "SPDEMO001",
+    "name": "Gạc y tế",
+    "quantity": 11,
+    "unit": "Hộp",
+    "price": "11000.00",
+    "description": "Dữ liệu giả để demo, không dùng điều trị"
+  },
+  {
+    "code": "SPDEMO002",
+    "name": "Băng cuộn",
+    "quantity": 12,
+    "unit": "Hộp",
+    "price": "12000.00",
+    "description": "Dữ liệu giả để demo, không dùng điều trị"
+  },
+  {
+    "code": "SPDEMO003",
+    "name": "Khẩu trang",
+    "quantity": 13,
+    "unit": "Hộp",
+    "price": "13000.00",
+    "description": "Dữ liệu giả để demo, không dùng điều trị"
+  },
+  {
+    "code": "SPDEMO004",
+    "name": "Găng tay",
+    "quantity": 14,
+    "unit": "Hộp",
+    "price": "14000.00",
+    "description": "Dữ liệu giả để demo, không dùng điều trị"
+  },
+  {
+    "code": "SPDEMO005",
+    "name": "Bông y tế",
+    "quantity": 15,
+    "unit": "Hộp",
+    "price": "15000.00",
+    "description": "Dữ liệu giả để demo, không dùng điều trị"
+  },
+  {
+    "code": "SPDEMO006",
+    "name": "Băng dính",
+    "quantity": 16,
+    "unit": "Hộp",
+    "price": "16000.00",
+    "description": "Dữ liệu giả để demo, không dùng điều trị"
+  },
+  {
+    "code": "SPDEMO007",
+    "name": "Túi đựng mẫu",
+    "quantity": 17,
+    "unit": "Hộp",
+    "price": "17000.00",
+    "description": "Dữ liệu giả để demo, không dùng điều trị"
+  },
+  {
+    "code": "SPDEMO008",
+    "name": "Ống nghiệm mẫu",
+    "quantity": 18,
+    "unit": "Hộp",
+    "price": "18000.00",
+    "description": "Dữ liệu giả để demo, không dùng điều trị"
+  },
+  {
+    "code": "SPDEMO009",
+    "name": "Khay dụng cụ",
+    "quantity": 19,
+    "unit": "Hộp",
+    "price": "19000.00",
+    "description": "Dữ liệu giả để demo, không dùng điều trị"
+  },
+  {
+    "code": "SPDEMO010",
+    "name": "Cốc đong",
+    "quantity": 20,
+    "unit": "Hộp",
+    "price": "20000.00",
+    "description": "Dữ liệu giả để demo, không dùng điều trị"
+  },
+  {
+    "code": "SPDEMO011",
+    "name": "Kính bảo hộ",
+    "quantity": 21,
+    "unit": "Hộp",
+    "price": "21000.00",
+    "description": "Dữ liệu giả để demo, không dùng điều trị"
+  },
+  {
+    "code": "SPDEMO012",
+    "name": "Mũ y tế",
+    "quantity": 22,
+    "unit": "Hộp",
+    "price": "22000.00",
+    "description": "Dữ liệu giả để demo, không dùng điều trị"
+  },
+  {
+    "code": "SPDEMO013",
+    "name": "Áo bảo hộ",
+    "quantity": 23,
+    "unit": "Hộp",
+    "price": "23000.00",
+    "description": "Dữ liệu giả để demo, không dùng điều trị"
+  },
+  {
+    "code": "SPDEMO014",
+    "name": "Túi chườm",
+    "quantity": 24,
+    "unit": "Hộp",
+    "price": "24000.00",
+    "description": "Dữ liệu giả để demo, không dùng điều trị"
+  },
+  {
+    "code": "SPDEMO015",
+    "name": "Miếng lót",
+    "quantity": 25,
+    "unit": "Hộp",
+    "price": "25000.00",
+    "description": "Dữ liệu giả để demo, không dùng điều trị"
+  },
+  {
+    "code": "SPDEMO016",
+    "name": "Hộp đựng",
+    "quantity": 26,
+    "unit": "Hộp",
+    "price": "26000.00",
+    "description": "Dữ liệu giả để demo, không dùng điều trị"
+  },
+  {
+    "code": "SPDEMO017",
+    "name": "Tăm bông",
+    "quantity": 27,
+    "unit": "Hộp",
+    "price": "27000.00",
+    "description": "Dữ liệu giả để demo, không dùng điều trị"
+  },
+  {
+    "code": "SPDEMO018",
+    "name": "Khăn giấy",
+    "quantity": 28,
+    "unit": "Hộp",
+    "price": "28000.00",
+    "description": "Dữ liệu giả để demo, không dùng điều trị"
+  }
+]

@@ -42,7 +42,7 @@ export function Verify() {
             required
           />
           <Field
-            label="SHA-256 bản mã (tùy chọn, để kiểm tra tính toàn vẹn)"
+            label="Mã băm trên blockchain (tùy chọn)"
             value={hash}
             onChange={(e) => setHash(e.target.value)}
             placeholder="0x…"
@@ -80,6 +80,10 @@ export function Verify() {
         <Card title="Kết quả trên Blockchain">
           <p>Tồn tại: {result.exists ? "Có" : "Không"}</p>
           <p>Hiệu lực: {result.valid ? "Còn hiệu lực" : "Không có hiệu lực"}</p>
+          {result.maskedInsuranceId && (
+            <p>BHYT/CCCD: {result.maskedInsuranceId}</p>
+          )}
+          {result.hashScheme && <p>Công thức băm: {result.hashScheme}</p>}
           <p>Đình chỉ: {result.invalidated ? "Có" : "Không"}</p>
           <p>
             Tính toàn vẹn:{" "}
@@ -90,7 +94,8 @@ export function Verify() {
                 : "Không khớp"}
           </p>
           <p className="muted">
-            Không hiển thị tên, mã bệnh, BHYT, CID hoặc tài liệu y tế.
+            Chỉ hiển thị bốn ký tự cuối BHYT/CCCD; không hiển thị tên, mã bệnh,
+            CID hoặc tài liệu y tế.
           </p>
         </Card>
       )}

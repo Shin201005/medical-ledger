@@ -1,3 +1,8 @@
+import {
+  chainHash,
+  calculateCommitment,
+} from "../../services/record-commitment.js";
+
 import { Op } from "sequelize";
 import { db, Record, User, Consent } from "../../config/db.js";
 import { operations } from "./repository.js";
@@ -84,7 +89,12 @@ export async function prepare(u, p) {
       method = "issueMedicalRecord";
       assertSafeWallet(owner.wallet);
       assert(record.cid, 409, "RECORD_NOT_READY");
-      args = [codeHash(record.id), record.recordHash, owner.wallet, record.cid];
+      assert(
+        calculateCommitment(record, env.keys) === chainHash(record),
+        409,
+        "CHAIN_INTEGRITY_FAILURE",
+      );
+      args = [codeHash(record.id), chainHash(record), owner.wallet, record.cid];
     } else if (["GRANT", "REVOKE"].includes(p.kind)) {
       assert(u.role === "HOLDER" && u.id === record.ownerId, 403, "OWNER_ONLY");
       assert(record.status === "ISSUED", 409, "RECORD_NOT_ISSUED");

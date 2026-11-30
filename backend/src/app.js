@@ -1,3 +1,4 @@
+import { createAuthorizationDemo } from "./modules/demo-authorization/routes.js";
 import { requestContext } from "./services/request-context.js";
 import { audit as securityAudit } from "./services/audit.js";
 import { AppError } from "./utils/errors.js";
@@ -59,6 +60,7 @@ export function createApp() {
   app.use("/api-docs", swagger.serve, swagger.setup(spec));
   app.get("/api/v1/openapi.json", (req, res) => res.json(spec));
   app.use("/api/v1", authenticate, csrf);
+  app.use("/api/v1/demo/authorization", createAuthorizationDemo());
   app.get(
     "/api/v1/system/health",
     roles("ADMIN"),

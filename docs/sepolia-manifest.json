@@ -1,0 +1,354 @@
+{
+  "release": "Sepolia-V4",
+  "date": "2026-11-08",
+  "base": "medical-ledger-upgraded.zip",
+  "base_sha256": "092e78efd45769a02562e288995ed2b70e63cbb0c39bb11325e612cb5746dde2",
+  "live_sepolia_deployed": false,
+  "changes": [
+    {
+      "path": ".dockerignore",
+      "status": "modified",
+      "sha256": "9c6488114731a1792a272a1a7a8fa3ea88a8be868d3fb66482d60f3b993f3787"
+    },
+    {
+      "path": ".env.example",
+      "status": "modified",
+      "sha256": "c456936795906ae41339ca31931c52f29c2bec8119d211a1a5893f2030bf28b1"
+    },
+    {
+      "path": ".env.local.example",
+      "status": "added",
+      "sha256": "6be39fdedc4f13c3cb48038e4b8cbe120b5f97920a522dad5341e43a9b6bed01"
+    },
+    {
+      "path": ".env.sepolia-deploy.example",
+      "status": "added",
+      "sha256": "fe26ed56e23fab04592a34a71909d6ca787ef875867606a5dd6c0b9519ad769f"
+    },
+    {
+      "path": ".gitignore",
+      "status": "modified",
+      "sha256": "6e5b1f9cfc6f79edc61a11cb316609a38830c4efea6b803f7611ba4fd1a75401"
+    },
+    {
+      "path": "BAN_HOP_NHAT.md",
+      "status": "modified",
+      "sha256": "565394efc48904b83f5a91daf41bc57bd6668bdcc942efdd87cde6a4249de617"
+    },
+    {
+      "path": "HUONG_DAN_CHAY_SAU_NANG_CAP.md",
+      "status": "modified",
+      "sha256": "f011884b79802d57f7444052f307a8642232485c84293f1c8f1a1842c05e52cd"
+    },
+    {
+      "path": "HUONG_DAN_SEPOLIA.md",
+      "status": "added",
+      "sha256": "b06dd6bed2d15952ac2ba0e5cc294939cbc52492d357e45b08d3fc56ff996065"
+    },
+    {
+      "path": "README.md",
+      "status": "modified",
+      "sha256": "2a76cbce2140458d07888afefa9b3bf57e2e9a4c060892aee73b7a1611a02e53"
+    },
+    {
+      "path": "REPORT.md",
+      "status": "modified",
+      "sha256": "2558eedca532b8ed55533755a3703469c3ad36e0652ccade4696a529acd91b3c"
+    },
+    {
+      "path": "backend/migrations/003-record-network.cjs",
+      "status": "added",
+      "sha256": "a93418b6de8906e665bb8d3744a58b84e7a06a2e81ac9ac919ef3ea85dd07d0e"
+    },
+    {
+      "path": "backend/migrations/004-wallet-challenges.cjs",
+      "status": "added",
+      "sha256": "92798093322bcbc78471d6d19cc69532e9c02bcbf908517bf7f795d7b697aa7c"
+    },
+    {
+      "path": "backend/src/config/db.js",
+      "status": "modified",
+      "sha256": "a9a63e53914a31e4743d8d82ff1cbd1870c8b5c44af9e51900828f3030867c74"
+    },
+    {
+      "path": "backend/src/config/env.js",
+      "status": "modified",
+      "sha256": "3bf828f39dfd87fe534b4bcbab860199382fc07b2eb2cbca2f33eb622b07d3fb"
+    },
+    {
+      "path": "backend/src/config/seed.js",
+      "status": "modified",
+      "sha256": "dd9b9d3087b68c7e928b0a7d280cd244445bd2cec9308ab1a247ffdba1947227"
+    },
+    {
+      "path": "backend/src/modules/auth/routes.js",
+      "status": "modified",
+      "sha256": "71fd0009d8cca1c81e433144f19c41a7eaad5ded0e54a73491ead1ebe51b8629"
+    },
+    {
+      "path": "backend/src/modules/auth/wallet.js",
+      "status": "added",
+      "sha256": "2a15c1d0616da5e248087bcfd7a465a79af99d7e66f960c378a3de29b83e14b7"
+    },
+    {
+      "path": "backend/src/modules/blockchain/controller.js",
+      "status": "modified",
+      "sha256": "119eacfaed39fc5accb3f3f5181df5e838c864a58ba607c9be1ab49d455015a3"
+    },
+    {
+      "path": "backend/src/modules/blockchain/service.js",
+      "status": "modified",
+      "sha256": "b85c26056e01ec415b238bfcd11d77beab31486b1c5bd16b48568e29e7e4fe2a"
+    },
+    {
+      "path": "backend/src/modules/medical-records/service.js",
+      "status": "modified",
+      "sha256": "2483c973381080940ba7c3e236f1dea466feb7defe4c9b93113e3acb89596b75"
+    },
+    {
+      "path": "backend/src/modules/users/service.js",
+      "status": "modified",
+      "sha256": "a6a02a76b3d66f8db9ebe19d1d00691906738dfd112c9ce82232f20aed55b09a"
+    },
+    {
+      "path": "backend/src/modules/verification/service.js",
+      "status": "modified",
+      "sha256": "c2be81a947462bb25c56d2d660471557441f22e5acb130128f7efc249f8a2c04"
+    },
+    {
+      "path": "backend/src/services/blockchain.js",
+      "status": "modified",
+      "sha256": "e3e3a60bc641aed53c9324446ea61288d2bd8b83044be6f04181b619b61232a0"
+    },
+    {
+      "path": "backend/src/services/network.js",
+      "status": "added",
+      "sha256": "56b91c196ee359a11d59724f7b0cada458b3a5e5873807cdbf9269ac707d9946"
+    },
+    {
+      "path": "backend/src/utils/messages.js",
+      "status": "modified",
+      "sha256": "eb91e82f1f1fa5ad0fb534110e10f969ddf9e6dca7bd1f9fe5f920760ee2d20c"
+    },
+    {
+      "path": "backend/tests/api.integration.test.js",
+      "status": "modified",
+      "sha256": "61e11ffcdb16359992543c120017427cd6e30aa93a8e17a27d9afe33a514c216"
+    },
+    {
+      "path": "backend/tests/network.test.js",
+      "status": "added",
+      "sha256": "28f7ed04e65a3a3832c8911fa39cb41dd33206abdc547bb0b9bc819db6b26cf4"
+    },
+    {
+      "path": "contracts/contracts/MedicalRecordRegistry.sol",
+      "status": "modified",
+      "sha256": "fd668b780252993a46914aea2c353f4c354184652d89b28604b911eab7b04202"
+    },
+    {
+      "path": "contracts/hardhat.config.cjs",
+      "status": "modified",
+      "sha256": "55befa217d5bd31b002e959bec066abe76a06c3cbec9ac133555ee034eb71b92"
+    },
+    {
+      "path": "contracts/scripts/deploy.cjs",
+      "status": "modified",
+      "sha256": "aa1845face5c99cf1a3d7e03323fda4d3c6b89e1343674c38239f2d621903e20"
+    },
+    {
+      "path": "contracts/test/registry.cjs",
+      "status": "modified",
+      "sha256": "eb538b30fd9e3b66acd2435e55ceea3319aade03c12eb8de7fe04c7a2cc9a779"
+    },
+    {
+      "path": "docker-compose.local.yml",
+      "status": "added",
+      "sha256": "90ed036bd19eab9964ba07b86a75747b52e6d692be874fab8eff30e2d7e9746f"
+    },
+    {
+      "path": "docker-compose.yml",
+      "status": "modified",
+      "sha256": "72e923f6d4c96bd6fc537ce3a446aa6244c21627e6cc5d76e998eb2ed6be7c0f"
+    },
+    {
+      "path": "docs/API.md",
+      "status": "modified",
+      "sha256": "7d92b6d644b46f6c84389e3f9b49127893dcb2d0336d8dedadb330816c2b84f0"
+    },
+    {
+      "path": "docs/DATABASE.md",
+      "status": "modified",
+      "sha256": "2638ca3947cfe637a8a2047e918444cb2e729eb9a19fb39fa5cfa1ab17b5bc6a"
+    },
+    {
+      "path": "docs/DECISIONS.md",
+      "status": "modified",
+      "sha256": "2ee257408d15212bf7ed741728f53c1f508ca2f49fda4ca7da32ba4d60cc1ff7"
+    },
+    {
+      "path": "docs/DEPLOYMENT_WINDOWS.md",
+      "status": "modified",
+      "sha256": "54036756dc80a14a876afe64fbbd7de8fafa1183738eab9598c8a26aa893e14d"
+    },
+    {
+      "path": "docs/REQUIREMENTS_UPGRADE.md",
+      "status": "modified",
+      "sha256": "aea97966944f1ddd577025f4eb9c1b2c678c99f5b3c6a5166a3ac7cde8dd5bd3"
+    },
+    {
+      "path": "docs/SEPOLIA_REQUIREMENTS.md",
+      "status": "added",
+      "sha256": "20d1b0df90d42b53ba05c8e36712f052ed819025f7b0af552a433aa85a37c01c"
+    },
+    {
+      "path": "docs/SEPOLIA_RESULTS.md",
+      "status": "added",
+      "sha256": "d9a6a1328461996d839b41ef43a5debb276f1ac7c056478d0b5c934811e061e4"
+    },
+    {
+      "path": "docs/UPDATE_GUIDE.md",
+      "status": "modified",
+      "sha256": "26dbf7316d33edf52f74777308930bf0940c200cb0e910112600a41b2f86fec5"
+    },
+    {
+      "path": "docs/UPGRADE_RESULTS.md",
+      "status": "modified",
+      "sha256": "59ea22f0148a41d654cb7fdedc5977908c7e98fe9183e81d6edc4eb7bc439e05"
+    },
+    {
+      "path": "docs/contracts/registry-v4.sol.txt",
+      "status": "added",
+      "sha256": "fd668b780252993a46914aea2c353f4c354184652d89b28604b911eab7b04202"
+    },
+    {
+      "path": "docs/demo/Huong_dan_chuyen_Sepolia_va_demo.docx",
+      "status": "added",
+      "sha256": "6fa2410b8e676ebfaa4728da2f4512fb27bd87abe9ecd42ccefce4055d0ab9c9"
+    },
+    {
+      "path": "docs/legacy-demo/Huong_dan_demo_chuc_nang_va_phan_quyen_Medical_Ledger.docx",
+      "status": "added",
+      "sha256": "2d8ef08e5ae97d566ad1b0b083d8a3fa667cfd78139fcf5f2ccf4ce0f3555a59"
+    },
+    {
+      "path": "docs/legacy-demo/Huong_dan_demo_chuc_nang_va_phan_quyen_Medical_Ledger.pdf",
+      "status": "added",
+      "sha256": "4f74f4eac7a511c02306871760beefb7bb032159bec979164c4ca85bcad94d93"
+    },
+    {
+      "path": "docs/legacy-demo/document-validation.json",
+      "status": "added",
+      "sha256": "2db0838eb315b9aa0170a7f8919cf6d8a74b99071950ea88d2654f372931da07"
+    },
+    {
+      "path": "docs/openapi.json",
+      "status": "modified",
+      "sha256": "46ef5be291d1ead2df22a718f7c4805cd032d0aa1d381a8a775ffcc057e85e97"
+    },
+    {
+      "path": "docs/test-results-sepolia/api-integration.txt",
+      "status": "added",
+      "sha256": "8dae1a88c15b133ecaece5c3c8352ad9a9b3067147dc6103d63e3de9bf9c2666"
+    },
+    {
+      "path": "docs/test-results-sepolia/build.txt",
+      "status": "added",
+      "sha256": "5260bdc1cfd7ee503c9eb768886d9a9aefc78afd12e189a70a83fd77efc78cfd"
+    },
+    {
+      "path": "docs/test-results-sepolia/compose-and-syntax.txt",
+      "status": "added",
+      "sha256": "8b5e076acf4e09b8e925b62d37b6aa68e2ed486c2a6c14f2ab2b30bd12ddbb67"
+    },
+    {
+      "path": "docs/test-results-sepolia/deploy-refusal-without-user-config.txt",
+      "status": "added",
+      "sha256": "0fd0f44fbd26e422b7fa3262531dc9e97160bdb9187af336d14686aa98ec1b40"
+    },
+    {
+      "path": "docs/test-results-sepolia/ui.txt",
+      "status": "added",
+      "sha256": "e88d561e222773ff232c562037988fbaaa152840164155ad1cd2e674307f7054"
+    },
+    {
+      "path": "docs/test-results-sepolia/unit-contract.txt",
+      "status": "added",
+      "sha256": "7d9a4f498dad7e60e0035e8a6de1aecb5d15a224c20ace8bc1ed0882ffced594"
+    },
+    {
+      "path": "frontend/src/features/auth/LinkWallet.tsx",
+      "status": "added",
+      "sha256": "38ecbee38cfbbe9291af6dfb223316a5eccd2a8a2e5f95cf28694d9d07ec2231"
+    },
+    {
+      "path": "frontend/src/features/blockchain/Transactions.tsx",
+      "status": "modified",
+      "sha256": "cf0658b7c796a39e4d3f228fa9c83c8afd9e162d32522f4f1add5fa0b2f5c16a"
+    },
+    {
+      "path": "frontend/src/features/blockchain/wallet.ts",
+      "status": "modified",
+      "sha256": "9b76857a2e206d90ae6de86e8ba0fc314c0c3de85eb1aa43c7aee6690fe7af25"
+    },
+    {
+      "path": "frontend/src/main.tsx",
+      "status": "modified",
+      "sha256": "bb36dcd8740e23977f8c74dda43a9a80f7c54817b46fd86cfd0d4d26c1efe245"
+    },
+    {
+      "path": "frontend/src/services/messages.ts",
+      "status": "modified",
+      "sha256": "b1bb4a37624c71fa8d3ab215e8132ef5026e9958cadb87639e19aff286c52c7d"
+    },
+    {
+      "path": "package.json",
+      "status": "modified",
+      "sha256": "67eebb494ba8269457d9b8ff345d667486c068c280bd2c21b1de738706579129"
+    },
+    {
+      "path": "scripts/bootstrap-admin.mjs",
+      "status": "added",
+      "sha256": "54fa37c651e543ac3723f255dc957de4dcc2e269d8393456361a162dc6c7c272"
+    },
+    {
+      "path": "scripts/demo-scenario.mjs",
+      "status": "modified",
+      "sha256": "7112e2bdd4cc2f26134771dc81a1850d23a2be7697c1b4ab37405213dc8d4271"
+    },
+    {
+      "path": "scripts/deploy-local.cjs",
+      "status": "modified",
+      "sha256": "9c30e67c86969774e32588b8ac6d64079ec09c90b7eecd92f6436f37bd1f9093"
+    },
+    {
+      "path": "scripts/deploy-sepolia.mjs",
+      "status": "added",
+      "sha256": "7557210eb3a322efb3228cc296fc0957022665559da59bedac4468fb71e31df0"
+    },
+    {
+      "path": "scripts/init.mjs",
+      "status": "modified",
+      "sha256": "353ea1a28554ef17ed52be62e7ed5bc1e4d84db733a8050ac276419de0ac89f5"
+    },
+    {
+      "path": "scripts/ops.py",
+      "status": "modified",
+      "sha256": "97b071811d32faa1620aa429b53f96e2c4355d7c0c6945c12e55b91ba0b5cdb1"
+    },
+    {
+      "path": "scripts/test-batch.mjs",
+      "status": "modified",
+      "sha256": "da70a4c8319d0e8ba9521fc78185a9c035c2e5d7b6f2160b403c6b1f8a1bdff7"
+    },
+    {
+      "path": "scripts/test-integration.mjs",
+      "status": "modified",
+      "sha256": "41fe9fcda43b79365b358080413a8018837e1b3987609dfa7d29a1bee199790d"
+    },
+    {
+      "path": "tests/upgrade-ui/account.spec.ts",
+      "status": "modified",
+      "sha256": "98475bf898bf9598603e480f8cbcc9bfadb8887b1ccb1ceea5326cb18cfa922a"
+    }
+  ]
+}

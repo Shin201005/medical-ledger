@@ -1,0 +1,378 @@
+{
+  "version": "1.1.0",
+  "date": "2026-11-07",
+  "base_archive": "medical-ledger-full-merged.zip",
+  "base_sha256": "bea32cd56ea315b3a2319c224450edf7e5d705d55d36c08df10b04239b94e79e",
+  "changed_files": [
+    {
+      "path": ".env.example",
+      "status": "modified",
+      "sha256": "6be39fdedc4f13c3cb48038e4b8cbe120b5f97920a522dad5341e43a9b6bed01"
+    },
+    {
+      "path": "BAN_HOP_NHAT.md",
+      "status": "modified",
+      "sha256": "2689c436e089fe1f353f1ac16716de493928a6f04b5050be9e9204e4f64e4202"
+    },
+    {
+      "path": "HUONG_DAN_CHAY_SAU_NANG_CAP.md",
+      "status": "added",
+      "sha256": "ca56e464b2a4a953824037e4cf3ec2c6c7750834217d2c0cd43b738d08888794"
+    },
+    {
+      "path": "README.md",
+      "status": "modified",
+      "sha256": "545945e463063a18211a7c7db112f36275f29084acc3e2443e481ce5afc6cc97"
+    },
+    {
+      "path": "REPORT.md",
+      "status": "modified",
+      "sha256": "134f3076dbd995b97c324a5418cbdd28455a6a712e36d4255d16ef57896df355"
+    },
+    {
+      "path": "ai_medical_service/csv_service.py",
+      "status": "modified",
+      "sha256": "c2efb0b271f14694fba95b4197e8836338d85f54168fa0ba5d214fcea514c110"
+    },
+    {
+      "path": "ai_medical_service/identity.py",
+      "status": "modified",
+      "sha256": "32922d575612d744a4e2f99b3a0112b444e14d60825d157f2b6d59dad29070a7"
+    },
+    {
+      "path": "ai_medical_service/identity_fields.py",
+      "status": "added",
+      "sha256": "a48862d6e9da9e1da7d1df6a3c67fed40c4f15ac9d322373e49135ffd811b651"
+    },
+    {
+      "path": "ai_medical_service/tests/test_identity_fields.py",
+      "status": "added",
+      "sha256": "c264eb9060bc9184876f6390318f8056273e4566f621171bcbd1d4e7f8f4342b"
+    },
+    {
+      "path": "backend/migrations/002-audit-context.cjs",
+      "status": "added",
+      "sha256": "6dbad24fca3e4df03dc35af5c34ceec72da493cf9b27f7616ce9e5ca5770b05c"
+    },
+    {
+      "path": "backend/src/app.js",
+      "status": "modified",
+      "sha256": "307066af742a7b0615d558fd4ebb494f165b9cae1f27de8132e95f72dc4cc16c"
+    },
+    {
+      "path": "backend/src/config/db.js",
+      "status": "modified",
+      "sha256": "7c88c0711586672f2dd1987583e71054616c0276bbf8965de2c682bd677cf3ce"
+    },
+    {
+      "path": "backend/src/jobs/worker.js",
+      "status": "modified",
+      "sha256": "500ded46d70ab6eb9e0daa8b2db997441aa12675ddc911755999e9b2594e8001"
+    },
+    {
+      "path": "backend/src/middlewares/security.js",
+      "status": "modified",
+      "sha256": "3bc62ae259585694d4437e36bc6a7eee65e0f967f9ea36058261c571acd48905"
+    },
+    {
+      "path": "backend/src/modules/audit/service.js",
+      "status": "modified",
+      "sha256": "19994798e54f7c7acc760b17e3a6ab067b8aed14c2a405b5a4293c6c49f15a72"
+    },
+    {
+      "path": "backend/src/modules/auth/controller.js",
+      "status": "modified",
+      "sha256": "4b7d698ae815ad419868c8df86dec9d6bda3d7ce00deb6cbdbdb6920348115b2"
+    },
+    {
+      "path": "backend/src/modules/auth/routes.js",
+      "status": "modified",
+      "sha256": "f597737e94dd07ade9be748e3001ff52ba3f3e29bba8e21a0c68f91d9f9b9649"
+    },
+    {
+      "path": "backend/src/modules/auth/service.js",
+      "status": "modified",
+      "sha256": "7e05a5741a3b5eb4680c97e503df8f06d10d1a7b8af09050ed8a799d32922250"
+    },
+    {
+      "path": "backend/src/modules/auth/validation.js",
+      "status": "modified",
+      "sha256": "9b7614e82dec75b9eb5ebf4dda092413f7369f539593a5a348dd0f4430d1372a"
+    },
+    {
+      "path": "backend/src/modules/blockchain/service.js",
+      "status": "modified",
+      "sha256": "a7e8ed94e3ce719fc94fc7bf4b479865719906be07315fe0272ded6794b454e2"
+    },
+    {
+      "path": "backend/src/modules/ekyc/decision.js",
+      "status": "added",
+      "sha256": "eaddf387c4d871f5f93f4e46d79a9b00168ffc01e75671f7ba1d539a68055016"
+    },
+    {
+      "path": "backend/src/modules/ekyc/service.js",
+      "status": "modified",
+      "sha256": "8fed80a2945740346b61d7a6ee6010aa20ca79e10e25ce6476ee29affb0b2e32"
+    },
+    {
+      "path": "backend/src/modules/ekyc/settle.js",
+      "status": "added",
+      "sha256": "f6b9d66c3426823f00ee71bc19b1bace30cf2eee3089d9ade96879f9a1bb4298"
+    },
+    {
+      "path": "backend/src/modules/laboratories/image-routes.js",
+      "status": "modified",
+      "sha256": "38e536dfebb44622d79c2a165a678be5a0ec93012449dfb976699e6cc12079f8"
+    },
+    {
+      "path": "backend/src/modules/laboratories/service.js",
+      "status": "modified",
+      "sha256": "b59a6159fd627c83fc0525c2085936512740040d312868c8fb49149f57272cd4"
+    },
+    {
+      "path": "backend/src/modules/medical-records/controller.js",
+      "status": "modified",
+      "sha256": "f058e77054494ffd4c4ac0bff2924350d4324e23d401a875c29f1cb30e4eb1fe"
+    },
+    {
+      "path": "backend/src/modules/medical-records/service.js",
+      "status": "modified",
+      "sha256": "750465f3b8edda7de7e87ef775e89a13772d952b1a0ef47818f267cda32fac6c"
+    },
+    {
+      "path": "backend/src/modules/prescriptions/service.js",
+      "status": "modified",
+      "sha256": "5cc307864a4550130d5c4db29cd4eedf98559e29a4e9da5a206e45097335d379"
+    },
+    {
+      "path": "backend/src/modules/users/service.js",
+      "status": "modified",
+      "sha256": "4eee69548f90c9de35a5342b45f6e63125ed2c778e7db8f4b3e37172bf34f3d3"
+    },
+    {
+      "path": "backend/src/modules/users/validation.js",
+      "status": "modified",
+      "sha256": "067ffef4a70141586f6d1d6d5af635ec63b78857cdc44ae15ad978a07bb92294"
+    },
+    {
+      "path": "backend/src/modules/verification/routes.js",
+      "status": "modified",
+      "sha256": "719de9a14ef61342bcd3febe654537172faede44ef36be280eaa5ca9aca5091d"
+    },
+    {
+      "path": "backend/src/services/audit.js",
+      "status": "modified",
+      "sha256": "7c915049a2a109a42670a6609f3bcac8b39b1c7a7356dfdf4e200e2af8136649"
+    },
+    {
+      "path": "backend/src/services/request-context.js",
+      "status": "added",
+      "sha256": "e2af7c6869ad5be79072690d340af662d59b624b681e27463331491a61cd43b2"
+    },
+    {
+      "path": "backend/src/utils/errors.js",
+      "status": "modified",
+      "sha256": "8ed5f393c0bbe65ba8c59a68ea080399c6b20a233a4987a2d94b0fc1fe52990a"
+    },
+    {
+      "path": "backend/src/utils/messages.js",
+      "status": "added",
+      "sha256": "a12f1c621cbde3cc041c253e58f5924630120c77773ba19d94861ef2fc2c8c15"
+    },
+    {
+      "path": "backend/tests/api.integration.test.js",
+      "status": "modified",
+      "sha256": "e80aada3a5e24af73212aae6cdcdcac87ad2bb6340164d5a83c4d41ee19be342"
+    },
+    {
+      "path": "backend/tests/ekyc-decision.test.js",
+      "status": "added",
+      "sha256": "d649ebc845416dfb4b5418c8125c4d127a8bb0d33e189bb540786edf189b9490"
+    },
+    {
+      "path": "backend/tests/errors.test.js",
+      "status": "added",
+      "sha256": "9d7e2ab5ccb06c2ada7293bde7bb9c2076b1b2db3914dadf3560bbb245ffb6be"
+    },
+    {
+      "path": "docs/API.md",
+      "status": "modified",
+      "sha256": "a3b1bb7ec2330c15db6a30407289a053a7f15eab55f19b06ba1d15530a024767"
+    },
+    {
+      "path": "docs/DATABASE.md",
+      "status": "modified",
+      "sha256": "89929b5ba74a88e9bdbe47727ad178e582c1e952ba67a390723069da682c2201"
+    },
+    {
+      "path": "docs/DECISIONS.md",
+      "status": "modified",
+      "sha256": "86e0ae248667936d85373d1b4afd32116465ac105b872e25764844c8c05ea21f"
+    },
+    {
+      "path": "docs/REQUIREMENTS_UPGRADE.md",
+      "status": "added",
+      "sha256": "4cd5c6c7c796c0348d03101d1fabc4158a217c1ca770cb88c5c2beb05c88a9d2"
+    },
+    {
+      "path": "docs/SECURITY.md",
+      "status": "modified",
+      "sha256": "6fc3fa58d572e32f37a2bfa85674d389ff139ac39e436e591401ad99b0ce4b2e"
+    },
+    {
+      "path": "docs/UPGRADE_RESULTS.md",
+      "status": "added",
+      "sha256": "256c11e8b5f5a09e497ee70b3ffa1fbc2b010fd713b74f4fbf36c96feb49dae9"
+    },
+    {
+      "path": "docs/openapi.json",
+      "status": "modified",
+      "sha256": "7dbe7de20d6db591ffe212ffe3eed5691071c1b4934740931f0fa0465792fadd"
+    },
+    {
+      "path": "docs/test-results-upgrade/ai-queue.txt",
+      "status": "added",
+      "sha256": "b365c4183051f3f0815dcdd1a49f956deda7fc6589b46b6d048dff4e7f83915a"
+    },
+    {
+      "path": "docs/test-results-upgrade/api-integration.txt",
+      "status": "added",
+      "sha256": "e4bd07945265d5d588e725b2f737419922384e1c2ae482098b57aff948072d41"
+    },
+    {
+      "path": "docs/test-results-upgrade/build.txt",
+      "status": "added",
+      "sha256": "13e2336d396146840ec155b9518250374d34742db8ff2ae9ac1c37d8fa3f8de9"
+    },
+    {
+      "path": "docs/test-results-upgrade/python.txt",
+      "status": "added",
+      "sha256": "bcdfd4d54dd8cfe9d7e3822caa85339e3f0d114f50a3157e92768ee0a3ace786"
+    },
+    {
+      "path": "docs/test-results-upgrade/ui-real.txt",
+      "status": "added",
+      "sha256": "eb2e707edb96ffb0b1169e99a88a5ee78718eeec32671a94ba76ff8807384191"
+    },
+    {
+      "path": "docs/test-results-upgrade/ui-upgrade.txt",
+      "status": "added",
+      "sha256": "670831294594d44329427a1a37f78661e2ecc194bf4ab99c5666375a8b51566c"
+    },
+    {
+      "path": "docs/test-results-upgrade/unit-contract.txt",
+      "status": "added",
+      "sha256": "54275f569f4eddc4113952cb0430ee4955586f7c397c482134db16e08c454b6b"
+    },
+    {
+      "path": "frontend/src/components/Notifications.tsx",
+      "status": "added",
+      "sha256": "8b1b176a8cb4f88c2d007008646f973740bd85496cabe0586a998f35157beb6d"
+    },
+    {
+      "path": "frontend/src/components/UI.tsx",
+      "status": "modified",
+      "sha256": "d41973ae43d56351873d8520820d9022a5be903fd8df7e4364fe2dcd4ef4d6c0"
+    },
+    {
+      "path": "frontend/src/features/admin/Admin.tsx",
+      "status": "modified",
+      "sha256": "8577afdbb08dae1c3b7391d3573b4d399c29b3d976b98b11e890fb33f3e565bd"
+    },
+    {
+      "path": "frontend/src/features/audit/Audit.tsx",
+      "status": "modified",
+      "sha256": "3a52cf0734c36a5b20756c059e0c38f113198cdfb110f6bdfd70c12727ec55df"
+    },
+    {
+      "path": "frontend/src/features/auth/ChangePassword.tsx",
+      "status": "added",
+      "sha256": "bb3ddb22c51fee7b0d5cb7e6535db4c637b1eb84b14c38905377385d04c8ab72"
+    },
+    {
+      "path": "frontend/src/features/auth/Login.tsx",
+      "status": "modified",
+      "sha256": "b9764d048cd211cddef3ae4052b09619db43d31b4f1be528e28202ea42721c95"
+    },
+    {
+      "path": "frontend/src/features/auth/Session.tsx",
+      "status": "modified",
+      "sha256": "7a082b482615aa7b5c06ff96e6a35fac2dab4b73ad45912e3256cbfbf03b56c4"
+    },
+    {
+      "path": "frontend/src/features/blockchain/wallet.ts",
+      "status": "modified",
+      "sha256": "bd633cfea8c9da27fa0e4e7d911769f34db57050c580b6593603c9a2d1e8909d"
+    },
+    {
+      "path": "frontend/src/features/ekyc/Ekyc.tsx",
+      "status": "modified",
+      "sha256": "55aab1c4bafa841923f80c554cdcd5cda6eb76db4e9dcbdf831eefc814cf22fe"
+    },
+    {
+      "path": "frontend/src/features/laboratories/Laboratories.tsx",
+      "status": "modified",
+      "sha256": "55b09376dbe07a495530d6ec08ac7c2858751c77f42526ae69fbe916dc358a6d"
+    },
+    {
+      "path": "frontend/src/features/records/Records.tsx",
+      "status": "modified",
+      "sha256": "af22dce01a56b46f0a7c86c35d9ff5439b3aa32b4895cd52629dc53fa6f7b6c9"
+    },
+    {
+      "path": "frontend/src/main.tsx",
+      "status": "modified",
+      "sha256": "1068ad96f220e314782d7f990372465d088b61eee8dc8f40e699ff3b4c5554c3"
+    },
+    {
+      "path": "frontend/src/services/api.ts",
+      "status": "modified",
+      "sha256": "e701c6ea4550c5018c04e82c7fd10e3462700fd542c2390a8d50a391bd815cd3"
+    },
+    {
+      "path": "frontend/src/services/messages.ts",
+      "status": "added",
+      "sha256": "32f8424b06b576f4db94110d0b58d39b8fd431864313251cb5ca863db3e52e48"
+    },
+    {
+      "path": "frontend/src/style.css",
+      "status": "modified",
+      "sha256": "7f0315acce9dde288ef586da9899a84ffa3f82fa16d0f683d62e963a6ce0953c"
+    },
+    {
+      "path": "package.json",
+      "status": "modified",
+      "sha256": "b480173f0118c0ea55cfa1c3c69665a3e74da8166f2240e9122040a6ba359749"
+    },
+    {
+      "path": "playwright.upgrade.config.ts",
+      "status": "added",
+      "sha256": "45ce407864e9114d78c87f80c39034343dcf599c222fb598c31bcd3037c45a83"
+    },
+    {
+      "path": "scripts/test-ai-pipeline.mjs",
+      "status": "modified",
+      "sha256": "dcb4c94394674a1bc893f5d8c09a8a15aa058f9eb36756587a314ebffb9028da"
+    },
+    {
+      "path": "scripts/test-cassandra.mjs",
+      "status": "modified",
+      "sha256": "ac8142057126c8c4bbd7aa765a33f04a40e496411482f0822b5db982806b108b"
+    },
+    {
+      "path": "tests/ekyc-ui/ekyc.spec.ts",
+      "status": "modified",
+      "sha256": "c177acda5a3fa27dac261c979e3dfdb9192e37d2b420452ce9895a61ab56145f"
+    },
+    {
+      "path": "tests/ui/main.spec.ts",
+      "status": "modified",
+      "sha256": "1f3cb786e34807775d77a431c958f5e0c2f80ed8deb0c326ba1a751322b06c4c"
+    },
+    {
+      "path": "tests/upgrade-ui/account.spec.ts",
+      "status": "added",
+      "sha256": "75faed9e98cec828aa41c63e6e6424d562b12c0d3b6ed1af8c71cbdcfb4ca9a1"
+    }
+  ]
+}

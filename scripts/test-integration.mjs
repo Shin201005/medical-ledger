@@ -14,6 +14,7 @@ const connection = new URL(process.env.DATABASE_URL);
 connection.pathname = "/" + name;
 const environment = {
   ...process.env,
+  AUDIT_SIGNING_KEY: process.env.AUDIT_SIGNING_KEY || crypto.randomBytes(32).toString("hex"),
   DATABASE_URL: connection.href,
   RUN_INTEGRATION: "true",
 };

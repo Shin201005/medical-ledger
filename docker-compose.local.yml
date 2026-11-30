@@ -1,0 +1,12 @@
+# Explicitly opt in for automated tests/development; default compose uses Sepolia.
+services:
+  backend:
+    environment: &local_env
+      SEPOLIA_RPC_URL: ""
+      RPC_URL: http://chain:8545
+      CHAIN_ID: "31337"
+      CONTRACT_ADDRESS: ""
+    depends_on:
+      deploy: { condition: service_completed_successfully }
+  worker:
+    environment: *local_env

@@ -47,3 +47,5 @@ if (env.chainId === 11155111 && process.env.DEPLOYER_PRIVATE_KEY)
   throw new Error(
     "Remove DEPLOYER_PRIVATE_KEY from application .env; use .env.sepolia-deploy only",
   );
+
+if(!["local","pinata"].includes(process.env.STORAGE_PROVIDER||"local"))throw new Error("STORAGE_PROVIDER must be local or pinata");

@@ -1,7 +1,24 @@
 export const messages: Record<string, string> = {
- PACKAGE_SERVICE_UNAVAILABLE: "Dịch vụ xử lý bao bì chưa sẵn sàng. Kiểm tra AI và thử lại.",
-  PACKAGE_CATALOG_LIMIT: "Có quá 500 ảnh mẫu. ADMIN hãy lọc theo cơ sở trước khi tìm bao bì.",
-  PRODUCT_SEARCH_CATALOG_LIMIT: "Danh mục vượt 2.000 sản phẩm. ADMIN hãy chọn cơ sở trước khi tìm bằng ảnh.",
+  AUDIT_CHECKPOINT_LIMIT:"Bản xuất demo giới hạn 2.000 sự kiện. Dùng công cụ xuất theo lô cho dữ liệu lớn.",
+  AUDIT_UNSIGNED_HISTORY:"Có log cũ chưa ký. Chưa thể tạo checkpoint đầy đủ; xem hướng dẫn tiếp nhận lịch sử audit.",
+  AUDIT_CHECKPOINT_INVALID:"Checkpoint không đúng chữ ký hoặc không thuộc khóa audit hiện tại.",
+  MEDICAL_BINDING_REQUIRED:
+    "Bệnh nhân cần mã BHYT/CCCD hợp lệ trước khi phát hành bệnh án.",
+  AUDIT_INTEGRITY_FAILURE:
+    "Nhật ký không khớp chữ ký. Dừng đồng bộ và kiểm tra dữ liệu audit.",
+  PINATA_CONFIG_INVALID: "Thiếu token Pinata hoặc gateway HTTPS không hợp lệ.",
+  PINATA_UPLOAD_FAILED:
+    "Không tải được bản mã lên Pinata. Kiểm tra token và kết nối.",
+  PINATA_READ_FAILED: "Không tải được bản mã từ gateway Pinata.",
+  PINATA_AUTH_FAILED: "Không xác thực được Pinata. Kiểm tra token API.",
+  IPFS_READ_FAILED: "Không đọc được file mã hóa từ IPFS.",
+  IPFS_INVALID_CID: "CID IPFS không hợp lệ.",
+  PACKAGE_SERVICE_UNAVAILABLE:
+    "Dịch vụ xử lý bao bì chưa sẵn sàng. Kiểm tra AI và thử lại.",
+  PACKAGE_CATALOG_LIMIT:
+    "Có quá 500 ảnh mẫu. ADMIN hãy lọc theo cơ sở trước khi tìm bao bì.",
+  PRODUCT_SEARCH_CATALOG_LIMIT:
+    "Danh mục vượt 2.000 sản phẩm. ADMIN hãy chọn cơ sở trước khi tìm bằng ảnh.",
 
   IMAGE_LAB_UNAVAILABLE:
     "Dịch vụ thực hành ảnh chưa sẵn sàng hoặc xử lý quá thời gian. Kiểm tra AI đã được build và chạy đúng bản mới.",

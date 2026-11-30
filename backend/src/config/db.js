@@ -104,6 +104,8 @@ export const Audit = db.define(
   "Audit",
   {
     id: { type: D.UUID, primaryKey: true, defaultValue: D.UUIDV4 },
+    eventHash: D.STRING(64),
+    eventSignature: D.STRING(64),
     actorId: D.UUID,
     recordId: D.UUID,
     action: D.STRING,

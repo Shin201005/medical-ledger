@@ -119,6 +119,11 @@ before(async () => {
     await session(name);
   }
   await Profile.create({
+    userId: people.holder.id,
+    kind: "PATIENT",
+    data: { insuranceId: "DN4010123456789", birthDate: "2002-08-15" },
+  });
+  await Profile.create({
     userId: people.crossIssuer.id,
     kind: "DOCTOR",
     data: { license: "FAKE-CROSS" },
@@ -126,7 +131,7 @@ before(async () => {
   await Profile.create({
     userId: people.doctor.id,
     kind: "DOCTOR",
-    data: { license: "FAKE" },
+    data: { license: "FAKE", insuranceId: "DN4010123456790" },
   });
 });
 after(async () => {
@@ -182,6 +187,157 @@ test(
           .set("Origin", env.origin)
           .send({ email: people.admin.email, password: "wrong" });
         assert.equal(r.status, 403);
+      },
+    );
+    await t.test(
+      "audit content cannot be updated/deleted and signature detects tampering",
+      async () => {
+        const item = await Audit.findOne();
+        assert.ok(item);
+        await assert.rejects(
+          item.update({ action: "FORGED" }),
+          /AUDIT_APPEND_ONLY/,
+        );
+        await assert.rejects(
+          Audit.destroy({ where: { id: item.id } }),
+          /AUDIT_APPEND_ONLY/,
+        );
+        await assert.rejects(
+          db.query("TRUNCATE audit_outbox"),
+          /AUDIT_APPEND_ONLY/,
+        );
+        const { validAudit } =
+          await import("../src/services/audit-signature.js");
+        await item.reload();
+        assert.equal(validAudit(item, process.env.AUDIT_SIGNING_KEY), true);
+        assert.equal(
+          validAudit(
+            { ...item.toJSON(), outcome: "FORGED" },
+            process.env.AUDIT_SIGNING_KEY,
+          ),
+          false,
+        );
+        assert.equal(
+          (await clients.holder.get("/api/v1/audit/integrity")).status,
+          403,
+        );
+      },
+    );
+    await t.test(
+      "audit replay uses insert-if-absent and refuses a conflicting Cassandra row",
+      async () => {
+        const stored = new Map();
+        const fake = {
+          execute: async (query, values) => {
+            if (query.startsWith("UPDATE")) {
+              const row = stored.get(String(values[3]));
+              if (row && !row.event_hash && !row.event_signature) {
+                row.event_hash = values[0];
+                row.event_signature = values[1];
+                return { first: () => ({ "[applied]": true }) };
+              }
+              return { first: () => ({ "[applied]": false }) };
+            }
+            assert.ok(query.includes("IF NOT EXISTS"));
+            const key = String(values[1]);
+            const prior = stored.get(key);
+            if (prior)
+              return { first: () => ({ "[applied]": false, ...prior }) };
+            stored.set(key, {
+              day: values[0],
+              event_id: values[1],
+              outbox_id: values[2],
+              actor_id: values[3],
+              record_id: values[4],
+              action: values[5],
+              outcome: values[6],
+              context: values[7],
+              event_hash: values[8],
+              event_signature: values[9],
+            });
+            return { first: () => ({ "[applied]": true }) };
+          },
+        };
+        const { flushAudit } = await import("../src/services/audit.js");
+        while (await Audit.count({ where: { deliveredAt: null } }))
+          await flushAudit(fake);
+        const item = await Audit.findOne();
+        await item.update({ deliveredAt: null });
+        await flushAudit(fake);
+        await item.reload();
+        assert.ok(item.deliveredAt);
+        const copy = [...stored.values()].find(
+          (row) => String(row.outbox_id) === item.id,
+        );
+        copy.action = "FORGED";
+        await item.update({ deliveredAt: null });
+        await assert.rejects(
+          flushAudit(fake),
+          (error) => error.code === "AUDIT_INTEGRITY_FAILURE",
+        );
+        copy.action = item.action;
+        await flushAudit(fake);
+        copy.event_hash = null;
+        copy.event_signature = null;
+        await item.reload();
+        await item.update({ deliveredAt: null });
+        await assert.rejects(
+          flushAudit(fake),
+          (error) => error.code === "AUDIT_INTEGRITY_FAILURE",
+        );
+        copy.action = "LEGACY_CONFLICT";
+        await assert.rejects(
+          flushAudit(fake, { adoptTrustedLegacy: true }),
+          (error) => error.code === "AUDIT_INTEGRITY_FAILURE",
+        );
+        copy.action = item.action;
+        await flushAudit(fake, { adoptTrustedLegacy: true });
+        await item.reload();
+        assert.ok(item.deliveredAt);
+      },
+    );
+    await t.test(
+      "signed checkpoint is ADMIN-only and rejects modified manifests",
+      async () => {
+        assert.equal(
+          (await clients.holder.get("/api/v1/audit/checkpoint")).status,
+          403,
+        );
+        const exported = await clients.admin.get("/api/v1/audit/checkpoint");
+        assert.equal(exported.status, 200);
+        assert.equal(
+          (
+            await post("admin", "/audit/checkpoint/verify").send(
+              exported.body.data,
+            )
+          ).body.data.valid,
+          true,
+        );
+        const modified = {
+          ...exported.body.data,
+          createdAt: new Date(0).toISOString(),
+        };
+        assert.equal(
+          (await post("admin", "/audit/checkpoint/verify").send(modified))
+            .status,
+          409,
+        );
+      },
+    );
+    await t.test(
+      "SQL injection payload rejected without touching account rows",
+      async () => {
+        const count = await User.count();
+        const agent = request.agent(app);
+        const pre = await agent.get("/api/v1/auth/csrf");
+        const result = await agent
+          .post("/api/v1/auth/login")
+          .set("Origin", env.origin)
+          .set("X-CSRF-Token", pre.body.data.csrfToken)
+          .send({ email: "' OR 1=1 --", password: "not-a-real-password" });
+        assert.equal(result.status, 422);
+        assert.equal(await User.count(), count);
+        assert.equal(result.body.data?.user, undefined);
       },
     );
     await t.test(
@@ -392,13 +548,54 @@ test(
             "invalidated",
             "integrity",
             "createdAt",
+            "maskedInsuranceId",
+            "hashScheme",
           ].sort(),
         );
         const row = await Record.findByPk(recordId);
         const withHash = await request(app).get(
-          `/api/v1/verify/${recordId}?hash=${row.recordHash}`,
+          `/api/v1/verify/${recordId}?hash=${row.metadata.anchorHash || row.recordHash}`,
         );
         assert.equal(withHash.body.data.integrity, true);
+        assert.equal(r.body.data.maskedInsuranceId, "***********6789");
+        assert.equal(JSON.stringify(r.body).includes("DN4010123456789"), false);
+        const { medicalCommitment } =
+          await import("../src/services/record-commitment.js");
+        assert.equal(
+          row.metadata.anchorHash,
+          medicalCommitment("DN4010123456789", "J00", row.cid),
+        );
+        assert.notEqual(row.metadata.anchorHash, row.recordHash);
+      },
+    );
+    await t.test(
+      "legacy SHA-256 records retain issuance, verification and download",
+      async () => {
+        const created = await post("issuer", "/records")
+          .set("Idempotency-Key", crypto.randomUUID())
+          .field("ownerId", people.holder.id)
+          .field("title", "Legacy compatibility")
+          .field("icd10", "J00")
+          .attach("file", pdf, "legacy.pdf");
+        assert.equal(created.status, 201);
+        const legacy = await Record.findByPk(created.body.data.id);
+        await legacy.update({
+          metadata: {
+            recordType: "MEDICAL",
+            intendedChainId: env.chainId,
+            storageProvider: "local",
+          },
+        });
+        await sign("issuer", { kind: "ISSUE", recordId: legacy.id });
+        const verify = await request(app).get(
+          `/api/v1/verify/${legacy.id}?hash=${legacy.recordHash}`,
+        );
+        assert.equal(verify.body.data.integrity, true);
+        assert.equal(verify.body.data.hashScheme, "sha256-ciphertext-legacy");
+        assert.deepEqual(
+          (await clients.holder.get(`/api/v1/records/${legacy.id}/file`)).body,
+          pdf,
+        );
       },
     );
     await t.test(
@@ -757,7 +954,8 @@ test(
     await t.test(
       "login brute force blocks the sixth invalid password",
       async () => {
-        const a = request.agent(app);
+        const isolatedApp = (await import("../src/app.js")).createApp();
+        const a = request.agent(isolatedApp);
         const pre = await a.get("/api/v1/auth/csrf");
         for (let n = 0; n < 6; n++) {
           const response = await a

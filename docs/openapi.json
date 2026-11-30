@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Medical Ledger API",
-    "version": "2.1.0"
+    "version": "2.2.0"
   },
   "servers": [
     {
@@ -75,7 +75,9 @@
     "/auth/csrf": {
       "get": {
         "summary": "Lấy CSRF trước đăng nhập",
-        "tags": ["auth"],
+        "tags": [
+          "auth"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -102,7 +104,9 @@
     "/auth/login": {
       "post": {
         "summary": "Đăng nhập",
-        "tags": ["auth"],
+        "tags": [
+          "auth"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -149,7 +153,10 @@
                     "type": "string"
                   }
                 },
-                "required": ["email", "password"],
+                "required": [
+                  "email",
+                  "password"
+                ],
                 "additionalProperties": false
               }
             }
@@ -160,7 +167,9 @@
     "/auth/refresh": {
       "post": {
         "summary": "Xoay refresh token",
-        "tags": ["auth"],
+        "tags": [
+          "auth"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -197,7 +206,9 @@
     "/auth/logout": {
       "post": {
         "summary": "Thu hồi phiên",
-        "tags": ["auth"],
+        "tags": [
+          "auth"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -239,7 +250,9 @@
     "/auth/me": {
       "get": {
         "summary": "Tài khoản hiện tại",
-        "tags": ["auth"],
+        "tags": [
+          "auth"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -271,7 +284,9 @@
     "/users": {
       "get": {
         "summary": "Danh sách tài khoản theo phạm vi",
-        "tags": ["users"],
+        "tags": [
+          "users"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -301,7 +316,9 @@
       },
       "post": {
         "summary": "Cấp tài khoản",
-        "tags": ["users"],
+        "tags": [
+          "users"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -370,7 +387,12 @@
                     "type": "string"
                   }
                 },
-                "required": ["email", "name", "password", "role"],
+                "required": [
+                  "email",
+                  "name",
+                  "password",
+                  "role"
+                ],
                 "additionalProperties": false
               }
             }
@@ -391,7 +413,9 @@
         }
       ],
       "get": {
-        "tags": ["Accounts"],
+        "tags": [
+          "Accounts"
+        ],
         "responses": {
           "200": {
             "description": "Account detail without password/session secrets"
@@ -412,7 +436,9 @@
         "summary": "ADMIN views user details and identity profile"
       },
       "patch": {
-        "tags": ["Accounts"],
+        "tags": [
+          "Accounts"
+        ],
         "responses": {
           "200": {
             "description": "Account detail without password/session secrets"
@@ -455,7 +481,12 @@
                   },
                   "role": {
                     "type": "string",
-                    "enum": ["ADMIN", "ISSUER", "HOLDER", "MANAGER"]
+                    "enum": [
+                      "ADMIN",
+                      "ISSUER",
+                      "HOLDER",
+                      "MANAGER"
+                    ]
                   },
                   "organizationId": {
                     "type": "string",
@@ -475,7 +506,9 @@
     "/hospitals": {
       "get": {
         "summary": "Danh sách cơ sở",
-        "tags": ["hospitals"],
+        "tags": [
+          "hospitals"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -505,7 +538,9 @@
       },
       "post": {
         "summary": "Tạo cơ sở",
-        "tags": ["hospitals"],
+        "tags": [
+          "hospitals"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -556,7 +591,10 @@
                     "type": "string"
                   }
                 },
-                "required": ["name", "code"],
+                "required": [
+                  "name",
+                  "code"
+                ],
                 "additionalProperties": false
               }
             }
@@ -567,7 +605,9 @@
     "/doctors": {
       "get": {
         "summary": "Profile trong phạm vi",
-        "tags": ["doctors"],
+        "tags": [
+          "doctors"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -597,7 +637,9 @@
       },
       "post": {
         "summary": "Cập nhật profile",
-        "tags": ["doctors"],
+        "tags": [
+          "doctors"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -651,7 +693,10 @@
                     }
                   }
                 },
-                "required": ["userId", "data"],
+                "required": [
+                  "userId",
+                  "data"
+                ],
                 "additionalProperties": false
               }
             }
@@ -662,7 +707,9 @@
     "/patients": {
       "get": {
         "summary": "Profile trong phạm vi",
-        "tags": ["patients"],
+        "tags": [
+          "patients"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -692,7 +739,9 @@
       },
       "post": {
         "summary": "Cập nhật profile",
-        "tags": ["patients"],
+        "tags": [
+          "patients"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -746,7 +795,10 @@
                     }
                   }
                 },
-                "required": ["userId", "data"],
+                "required": [
+                  "userId",
+                  "data"
+                ],
                 "additionalProperties": false
               }
             }
@@ -757,7 +809,9 @@
     "/records": {
       "get": {
         "summary": "Kho hồ sơ trong phạm vi",
-        "tags": ["records"],
+        "tags": [
+          "records"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -787,7 +841,9 @@
       },
       "post": {
         "summary": "Mã hóa và pin IPFS; chưa phát hành",
-        "tags": ["records"],
+        "tags": [
+          "records"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -855,13 +911,20 @@
                   },
                   "recordType": {
                     "type": "string",
-                    "enum": ["MEDICAL", "LICENSE"]
+                    "enum": [
+                      "MEDICAL",
+                      "LICENSE"
+                    ]
                   },
                   "insuranceId": {
                     "type": "string"
                   }
                 },
-                "required": ["ownerId", "title", "file"],
+                "required": [
+                  "ownerId",
+                  "title",
+                  "file"
+                ],
                 "additionalProperties": false
               }
             }
@@ -872,7 +935,9 @@
     "/records/{id}": {
       "get": {
         "summary": "Chi tiết đã kiểm tra object scope",
-        "tags": ["records"],
+        "tags": [
+          "records"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -914,7 +979,9 @@
     "/records/{id}/file": {
       "get": {
         "summary": "Tải giải mã có kiểm tra GCM/hash",
-        "tags": ["records"],
+        "tags": [
+          "records"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -956,7 +1023,9 @@
     "/records/{id}/prescription": {
       "post": {
         "summary": "Thêm dữ liệu cấu trúc trước phát hành",
-        "tags": ["records"],
+        "tags": [
+          "records"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -1012,7 +1081,9 @@
                     "type": "object"
                   }
                 },
-                "required": ["data"],
+                "required": [
+                  "data"
+                ],
                 "additionalProperties": false
               }
             }
@@ -1023,7 +1094,9 @@
     "/records/{id}/lab": {
       "post": {
         "summary": "Thêm dữ liệu cấu trúc trước phát hành",
-        "tags": ["records"],
+        "tags": [
+          "records"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -1079,7 +1152,9 @@
                     "type": "object"
                   }
                 },
-                "required": ["data"],
+                "required": [
+                  "data"
+                ],
                 "additionalProperties": false
               }
             }
@@ -1090,7 +1165,9 @@
     "/prescriptions/{recordId}": {
       "get": {
         "summary": "Đơn thuốc thuộc hồ sơ",
-        "tags": ["prescriptions"],
+        "tags": [
+          "prescriptions"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -1132,7 +1209,9 @@
     "/consent/{id}": {
       "get": {
         "summary": "Lịch sử chia sẻ của chủ sở hữu",
-        "tags": ["consent"],
+        "tags": [
+          "consent"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -1174,7 +1253,9 @@
     "/blockchain/config": {
       "get": {
         "summary": "ABI, chainId và địa chỉ",
-        "tags": ["blockchain"],
+        "tags": [
+          "blockchain"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -1206,7 +1287,9 @@
     "/blockchain/operations": {
       "get": {
         "summary": "Giao dịch của tài khoản",
-        "tags": ["blockchain"],
+        "tags": [
+          "blockchain"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -1236,7 +1319,9 @@
       },
       "post": {
         "summary": "Chuẩn bị calldata đã phân quyền",
-        "tags": ["blockchain"],
+        "tags": [
+          "blockchain"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -1283,20 +1368,27 @@
                     "type": "object",
                     "properties": {
                       "kind": {
-                        "enum": ["ISSUE"]
+                        "enum": [
+                          "ISSUE"
+                        ]
                       },
                       "recordId": {
                         "type": "string"
                       }
                     },
-                    "required": ["kind", "recordId"],
+                    "required": [
+                      "kind",
+                      "recordId"
+                    ],
                     "additionalProperties": false
                   },
                   {
                     "type": "object",
                     "properties": {
                       "kind": {
-                        "enum": ["GRANT"]
+                        "enum": [
+                          "GRANT"
+                        ]
                       },
                       "recordId": {
                         "type": "string"
@@ -1310,14 +1402,21 @@
                         "maximum": 2592000
                       }
                     },
-                    "required": ["kind", "recordId", "granteeId", "duration"],
+                    "required": [
+                      "kind",
+                      "recordId",
+                      "granteeId",
+                      "duration"
+                    ],
                     "additionalProperties": false
                   },
                   {
                     "type": "object",
                     "properties": {
                       "kind": {
-                        "enum": ["REVOKE"]
+                        "enum": [
+                          "REVOKE"
+                        ]
                       },
                       "recordId": {
                         "type": "string"
@@ -1326,14 +1425,20 @@
                         "type": "string"
                       }
                     },
-                    "required": ["kind", "recordId", "granteeId"],
+                    "required": [
+                      "kind",
+                      "recordId",
+                      "granteeId"
+                    ],
                     "additionalProperties": false
                   },
                   {
                     "type": "object",
                     "properties": {
                       "kind": {
-                        "enum": ["INVALIDATE"]
+                        "enum": [
+                          "INVALIDATE"
+                        ]
                       },
                       "recordId": {
                         "type": "string"
@@ -1342,14 +1447,20 @@
                         "type": "string"
                       }
                     },
-                    "required": ["kind", "recordId", "reason"],
+                    "required": [
+                      "kind",
+                      "recordId",
+                      "reason"
+                    ],
                     "additionalProperties": false
                   },
                   {
                     "type": "object",
                     "properties": {
                       "kind": {
-                        "enum": ["WHITELIST"]
+                        "enum": [
+                          "WHITELIST"
+                        ]
                       },
                       "userId": {
                         "type": "string"
@@ -1358,15 +1469,24 @@
                         "type": "boolean"
                       }
                     },
-                    "required": ["kind", "userId", "enabled"],
+                    "required": [
+                      "kind",
+                      "userId",
+                      "enabled"
+                    ],
                     "additionalProperties": false
                   },
                   {
                     "type": "object",
-                    "required": ["kind", "userId"],
+                    "required": [
+                      "kind",
+                      "userId"
+                    ],
                     "properties": {
                       "kind": {
-                        "enum": ["SCOPE"]
+                        "enum": [
+                          "SCOPE"
+                        ]
                       },
                       "userId": {
                         "type": "string",
@@ -1384,7 +1504,9 @@
     "/blockchain/operations/{id}/confirm": {
       "post": {
         "summary": "Kiểm chứng receipt và đồng bộ DB",
-        "tags": ["blockchain"],
+        "tags": [
+          "blockchain"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -1440,7 +1562,9 @@
                     "type": "string"
                   }
                 },
-                "required": ["txHash"],
+                "required": [
+                  "txHash"
+                ],
                 "additionalProperties": false
               }
             }
@@ -1451,7 +1575,9 @@
     "/blockchain/operations/{id}/fail": {
       "post": {
         "summary": "Đánh dấu hủy ký, giữ PENDING_SYNC",
-        "tags": ["blockchain"],
+        "tags": [
+          "blockchain"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -1501,7 +1627,9 @@
     "/ekyc": {
       "get": {
         "summary": "Yêu cầu định danh trong phạm vi",
-        "tags": ["ekyc"],
+        "tags": [
+          "ekyc"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -1531,7 +1659,9 @@
       },
       "post": {
         "summary": "Gửi ảnh mã hóa vào queue",
-        "tags": ["ekyc"],
+        "tags": [
+          "ekyc"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -1584,7 +1714,10 @@
                     "format": "binary"
                   }
                 },
-                "required": ["card", "selfie"],
+                "required": [
+                  "card",
+                  "selfie"
+                ],
                 "additionalProperties": false
               }
             }
@@ -1595,7 +1728,9 @@
     "/ekyc/{id}/review": {
       "post": {
         "summary": "Xét duyệt thủ công",
-        "tags": ["ekyc"],
+        "tags": [
+          "ekyc"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -1648,13 +1783,19 @@
                 "type": "object",
                 "properties": {
                   "decision": {
-                    "enum": ["APPROVED", "REJECTED"]
+                    "enum": [
+                      "APPROVED",
+                      "REJECTED"
+                    ]
                   },
                   "reason": {
                     "type": "string"
                   }
                 },
-                "required": ["decision", "reason"],
+                "required": [
+                  "decision",
+                  "reason"
+                ],
                 "additionalProperties": false
               }
             }
@@ -1665,7 +1806,9 @@
     "/verify/{id}": {
       "get": {
         "summary": "Xác minh công khai, không PII",
-        "tags": ["verify"],
+        "tags": [
+          "verify"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -1710,7 +1853,9 @@
     "/audit": {
       "get": {
         "summary": "Nhật ký đã lọc phạm vi",
-        "tags": ["audit"],
+        "tags": [
+          "audit"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -1742,7 +1887,9 @@
     "/system/health": {
       "get": {
         "summary": "Kiểm tra các adapter",
-        "tags": ["system"],
+        "tags": [
+          "system"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -1774,7 +1921,9 @@
     "/laboratories/clean-csv": {
       "post": {
         "summary": "Pandas làm sạch CSV",
-        "tags": ["laboratories"],
+        "tags": [
+          "laboratories"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -1823,7 +1972,9 @@
                     "format": "binary"
                   }
                 },
-                "required": ["file"],
+                "required": [
+                  "file"
+                ],
                 "additionalProperties": false
               }
             }
@@ -1834,7 +1985,9 @@
     "/images/enhance-xray": {
       "post": {
         "summary": "Gaussian và CLAHE",
-        "tags": ["images"],
+        "tags": [
+          "images"
+        ],
         "responses": {
           "200": {
             "description": "Thành công; envelope {data} bằng schema response của API.md"
@@ -1883,7 +2036,9 @@
                     "format": "binary"
                   }
                 },
-                "required": ["file"],
+                "required": [
+                  "file"
+                ],
                 "additionalProperties": false
               }
             }
@@ -1894,7 +2049,9 @@
     "/auth/change-password": {
       "post": {
         "summary": "Đổi mật khẩu hiện tại, hủy mọi session và xóa cookie",
-        "tags": ["auth"],
+        "tags": [
+          "auth"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -1964,7 +2121,9 @@
     "/auth/wallet/challenge": {
       "post": {
         "summary": "Yêu cầu chữ ký liên kết ví, nonce5 phút gắn session/mạng/contract",
-        "tags": ["auth"],
+        "tags": [
+          "auth"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -1987,7 +2146,9 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["wallet"],
+                "required": [
+                  "wallet"
+                ],
                 "properties": {
                   "wallet": {
                     "type": "string",
@@ -2023,7 +2184,9 @@
     "/auth/wallet/confirm": {
       "post": {
         "summary": "Xác minh ví và mật khẩu, hủy mọi session sau thành công",
-        "tags": ["auth"],
+        "tags": [
+          "auth"
+        ],
         "security": [
           {
             "cookieAuth": []
@@ -2046,7 +2209,11 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["id", "signature", "currentPassword"],
+                "required": [
+                  "id",
+                  "signature",
+                  "currentPassword"
+                ],
                 "properties": {
                   "id": {
                     "type": "string",
@@ -2090,7 +2257,9 @@
     },
     "/products": {
       "get": {
-        "tags": ["Medical products"],
+        "tags": [
+          "Medical products"
+        ],
         "summary": "Paginated products (pageSize 10 or 15); search q; organizationId filter",
         "description": "ADMIN: all organizations; ISSUER: own organization only. Other roles forbidden. CSRF required for writes.",
         "responses": {
@@ -2118,7 +2287,10 @@
             "name": "pageSize",
             "schema": {
               "type": "integer",
-              "enum": [10, 15]
+              "enum": [
+                10,
+                15
+              ]
             }
           },
           {
@@ -2140,7 +2312,9 @@
         ]
       },
       "post": {
-        "tags": ["Medical products"],
+        "tags": [
+          "Medical products"
+        ],
         "summary": "Create a product",
         "description": "ADMIN: all organizations; ISSUER: own organization only. Other roles forbidden. CSRF required for writes.",
         "responses": {
@@ -2171,7 +2345,9 @@
     },
     "/products/{id}": {
       "get": {
-        "tags": ["Medical products"],
+        "tags": [
+          "Medical products"
+        ],
         "summary": "Product detail",
         "description": "ADMIN: all organizations; ISSUER: own organization only. Other roles forbidden. CSRF required for writes.",
         "responses": {
@@ -2187,7 +2363,9 @@
         }
       },
       "patch": {
-        "tags": ["Medical products"],
+        "tags": [
+          "Medical products"
+        ],
         "summary": "Update editable fields",
         "description": "ADMIN: all organizations; ISSUER: own organization only. Other roles forbidden. CSRF required for writes.",
         "responses": {
@@ -2213,7 +2391,9 @@
         }
       },
       "delete": {
-        "tags": ["Medical products"],
+        "tags": [
+          "Medical products"
+        ],
         "summary": "Soft delete product",
         "description": "ADMIN: all organizations; ISSUER: own organization only. Other roles forbidden. CSRF required for writes.",
         "responses": {
@@ -2242,7 +2422,9 @@
     },
     "/products/copy": {
       "post": {
-        "tags": ["Medical products"],
+        "tags": [
+          "Medical products"
+        ],
         "summary": "Copy 1–100 visible products with new IDs/codes",
         "description": "ADMIN: all organizations; ISSUER: own organization only. Other roles forbidden. CSRF required for writes.",
         "responses": {
@@ -2265,7 +2447,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["ids"],
+                "required": [
+                  "ids"
+                ],
                 "properties": {
                   "ids": {
                     "type": "array",
@@ -2286,7 +2470,9 @@
     },
     "/products/bulk-delete": {
       "post": {
-        "tags": ["Medical products"],
+        "tags": [
+          "Medical products"
+        ],
         "summary": "Soft delete 1–100 visible products atomically",
         "description": "ADMIN: all organizations; ISSUER: own organization only. Other roles forbidden. CSRF required for writes.",
         "responses": {
@@ -2306,7 +2492,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["ids"],
+                "required": [
+                  "ids"
+                ],
                 "properties": {
                   "ids": {
                     "type": "array",
@@ -2327,7 +2515,9 @@
     },
     "/products/import": {
       "post": {
-        "tags": ["Medical products"],
+        "tags": [
+          "Medical products"
+        ],
         "summary": "Atomic CSV/JSON import: 1–100 rows, max 5 MB; no upsert",
         "description": "ADMIN: all organizations; ISSUER: own organization only. Other roles forbidden. CSRF required for writes.",
         "responses": {
@@ -2350,7 +2540,9 @@
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": ["file"],
+                "required": [
+                  "file"
+                ],
                 "properties": {
                   "file": {
                     "type": "string",
@@ -2369,7 +2561,9 @@
     },
     "/products/ocr": {
       "post": {
-        "tags": ["Medical products"],
+        "tags": [
+          "Medical products"
+        ],
         "summary": "Read a PNG/JPEG label using existing EasyOCR; never automatically save",
         "description": "ADMIN: all organizations; ISSUER: own organization only. Other roles forbidden. CSRF required for writes.",
         "responses": {
@@ -2389,7 +2583,9 @@
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": ["file"],
+                "required": [
+                  "file"
+                ],
                 "properties": {
                   "file": {
                     "type": "string",
@@ -2404,7 +2600,9 @@
     },
     "/products/export": {
       "get": {
-        "tags": ["Medical products"],
+        "tags": [
+          "Medical products"
+        ],
         "summary": "Export filtered products: format=csv or json, maximum 10000 rows",
         "description": "ADMIN: all organizations; ISSUER: own organization only. Other roles forbidden. CSRF required for writes.",
         "responses": {
@@ -2424,7 +2622,10 @@
             "name": "format",
             "schema": {
               "type": "string",
-              "enum": ["csv", "json"]
+              "enum": [
+                "csv",
+                "json"
+              ]
             }
           }
         ]
@@ -2432,7 +2633,9 @@
     },
     "/auth/profile": {
       "get": {
-        "tags": ["Accounts"],
+        "tags": [
+          "Accounts"
+        ],
         "responses": {
           "200": {
             "description": "Account detail without password/session secrets"
@@ -2453,7 +2656,9 @@
         "summary": "Authenticated user views own account and identity profile"
       },
       "patch": {
-        "tags": ["Accounts"],
+        "tags": [
+          "Accounts"
+        ],
         "responses": {
           "200": {
             "description": "Account detail without password/session secrets"
@@ -2479,7 +2684,9 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["currentPassword"],
+                "required": [
+                  "currentPassword"
+                ],
                 "properties": {
                   "name": {
                     "type": "string",
@@ -2502,7 +2709,9 @@
     },
     "/images/lab/mechanisms": {
       "get": {
-        "tags": ["Image learning lab"],
+        "tags": [
+          "Image learning lab"
+        ],
         "summary": "List 15 introductory image-processing mechanisms; all authenticated roles",
         "responses": {
           "200": {
@@ -2516,7 +2725,9 @@
     },
     "/images/lab": {
       "post": {
-        "tags": ["Image learning lab"],
+        "tags": [
+          "Image learning lab"
+        ],
         "summary": "Show each intermediate image and explanation; no database or eKYC writes",
         "description": "All authenticated roles; CSRF required. 1 input image, optional reference for face only. 5 MB per image. Preview max side 640px. Images are not persisted as records.",
         "requestBody": {
@@ -2525,7 +2736,10 @@
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": ["mechanism", "file"],
+                "required": [
+                  "mechanism",
+                  "file"
+                ],
                 "properties": {
                   "mechanism": {
                     "type": "string",
@@ -2578,6 +2792,217 @@
           },
           "503": {
             "description": "AI/model unavailable or processing timeout"
+          }
+        }
+      }
+    },
+    "/audit/integrity": {
+      "get": {
+        "summary": "ADMIN: verify signed PostgreSQL audit against Cassandra, newest 200",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result"
+          },
+          "403": {
+            "description": "ADMIN required"
+          },
+          "409": {
+            "description": "Integrity check failed"
+          }
+        }
+      }
+    },
+    "/audit/checkpoint": {
+      "get": {
+        "summary": "ADMIN: export signed audit checkpoint, max 2000",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result"
+          },
+          "403": {
+            "description": "ADMIN required"
+          },
+          "409": {
+            "description": "Integrity check failed"
+          }
+        }
+      }
+    },
+    "/audit/checkpoint/verify": {
+      "post": {
+        "summary": "ADMIN: verify retained checkpoint against PostgreSQL",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result"
+          },
+          "403": {
+            "description": "ADMIN required"
+          },
+          "409": {
+            "description": "Integrity check failed"
+          }
+        }
+      }
+    },
+    "/api/v1/demo/authorization": {
+      "get": {
+        "tags": [
+          "Authorization demo"
+        ],
+        "summary": "Read per-user synthetic fixtures and enforcement mode; lab off by default.",
+        "responses": {
+          "200": {
+            "description": "Synthetic lab result"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "CSRF or authorization denied"
+          },
+          "404": {
+            "description": "Lab disabled or fixture not found"
+          }
+        }
+      }
+    },
+    "/api/v1/demo/authorization/reset": {
+      "post": {
+        "tags": [
+          "Authorization demo"
+        ],
+        "summary": "Reset own disposable RAM fixtures; requires session and CSRF.",
+        "responses": {
+          "200": {
+            "description": "Synthetic lab result"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "CSRF or authorization denied"
+          },
+          "404": {
+            "description": "Lab disabled or fixture not found"
+          }
+        }
+      }
+    },
+    "/api/v1/demo/authorization/products/{id}": {
+      "patch": {
+        "tags": [
+          "Authorization demo"
+        ],
+        "summary": "Synthetic product only: ADMIN all, ISSUER same organization when enforced. Vulnerable mode deliberately skips lab authorization.",
+        "responses": {
+          "200": {
+            "description": "Synthetic lab result"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "CSRF or authorization denied"
+          },
+          "404": {
+            "description": "Lab disabled or fixture not found"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "product-a",
+                "product-b"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "quantity"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/demo/authorization/admin-settings": {
+      "patch": {
+        "tags": [
+          "Authorization demo"
+        ],
+        "summary": "Synthetic admin setting only. ADMIN when enforced; authenticated roles when lab enforcement is disabled.",
+        "responses": {
+          "200": {
+            "description": "Synthetic lab result"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "CSRF or authorization denied"
+          },
+          "404": {
+            "description": "Lab disabled or fixture not found"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "banner"
+                ],
+                "properties": {
+                  "banner": {
+                    "type": "string",
+                    "maxLength": 100
+                  }
+                }
+              }
+            }
           }
         }
       }

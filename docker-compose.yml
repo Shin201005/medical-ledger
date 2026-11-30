@@ -17,16 +17,16 @@ services:
   cassandra:
     image: cassandra:4.1
     environment:
+      CASSANDRA_ENABLE_AUTH: ${CASSANDRA_ENABLE_AUTH:-false}
+      CASSANDRA_USERNAME: ${CASSANDRA_USERNAME:-}
+      CASSANDRA_PASSWORD: ${CASSANDRA_PASSWORD:-}
       MAX_HEAP_SIZE: 512M
       HEAP_NEWSIZE: 128M
     ports: ["127.0.0.1:9042:9042"]
-    volumes: ["cassandra_data:/var/lib/cassandra"]
+    command: ["bash", "/medical-cassandra-start.sh"]
+    volumes: ["cassandra_data:/var/lib/cassandra", "./docker/cassandra-start.sh:/medical-cassandra-start.sh:ro"]
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "cqlsh -e 'SELECT release_version FROM system.local' >/dev/null",
-        ]
+      test: ["CMD-SHELL", "if [ \"$$CASSANDRA_ENABLE_AUTH\" = \"true\" ]; then bash -c 'echo > /dev/tcp/127.0.0.1/9042'; else cqlsh -e 'SELECT release_version FROM system.local' >/dev/null; fi"]
       interval: 20s
       timeout: 15s
       retries: 30

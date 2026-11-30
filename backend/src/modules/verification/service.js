@@ -1,3 +1,4 @@
+import { publicMaskedInsurance } from "../../services/record-commitment.js";
 import { assertRecordNetwork } from "../../services/network.js";
 import { Record } from "../../config/db.js";
 import { registry, codeHash, chainHealth } from "../../services/blockchain.js";
@@ -10,6 +11,14 @@ export async function verify(id, hash) {
   );
   return {
     id,
+    maskedInsuranceId:
+      r.exists && row
+        ? publicMaskedInsurance(row.metadata?.maskedInsuranceId)
+        : null,
+    hashScheme:
+      r.exists && row
+        ? row.metadata?.hashScheme || "sha256-ciphertext-legacy"
+        : null,
     exists: r.exists,
     valid: r.exists && !r.invalidated,
     invalidated: r.invalidated,

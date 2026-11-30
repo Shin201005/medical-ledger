@@ -159,6 +159,19 @@ export function RecordDetail() {
           <p>Chứng chỉ hành nghề thuộc quyền sở hữu bác sĩ</p>
         )}
         <p className="break">Giao dịch: {r.txHash || "Chưa phát hành"}</p>
+        {r.blockchainHash && (
+          <>
+            <p className="break">Mã băm blockchain: {r.blockchainHash}</p>
+            <p>Công thức: {r.hashScheme}</p>
+            <Action
+              onClick={async () =>
+                navigator.clipboard.writeText(r.blockchainHash)
+              }
+            >
+              Sao chép mã băm blockchain
+            </Action>
+          </>
+        )}
         {user?.role !== "MANAGER" && (
           <Action onClick={() => downloadFile(r.id)}>
             Tải tài liệu đã giải mã

@@ -26,6 +26,7 @@ content = content
     "AI_SERVICE_TOKEN=GENERATE_ME",
     "AI_SERVICE_TOKEN=" + crypto.randomBytes(32).toString("hex"),
   )
+  .replace("AUDIT_SIGNING_KEY=GENERATE_ME",crypto.randomBytes(32).toString("hex"))
   .replace(
     "DEMO_PASSWORD=GENERATE_ME",
     "DEMO_PASSWORD=" + crypto.randomBytes(18).toString("hex"),

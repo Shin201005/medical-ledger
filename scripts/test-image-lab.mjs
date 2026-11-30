@@ -18,6 +18,7 @@ await admin.query(`CREATE DATABASE "${name}"`);
 url.pathname = "/" + name;
 const environment = {
   ...process.env,
+  AUDIT_SIGNING_KEY: process.env.AUDIT_SIGNING_KEY || crypto.randomBytes(32).toString("hex"),
   DATABASE_URL: url.href,
   CHAIN_ID: "31337",
   SEPOLIA_RPC_URL: "",

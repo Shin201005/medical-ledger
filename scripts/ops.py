@@ -19,14 +19,19 @@ def output_to(path, *args):
     with path.open('wb') as f: compose(*args, stdout=f)
     path.chmod(0o600)
 
+def cqlsh(*args, **kwargs):
+    command = 'if [ -n "${CASSANDRA_USERNAME:-}" ]; then exec cqlsh -u "$CASSANDRA_USERNAME" -p "$CASSANDRA_PASSWORD" "$@"; else exec cqlsh "$@"; fi'
+    return compose('exec', '-T', 'cassandra', 'sh', '-c', command, 'sh', *args, **kwargs)
+
 def backup():
     directory = BACKUPS/dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     directory.mkdir(parents=True, exist_ok=False, mode=0o700)
     try:
         output_to(directory/'postgres.dump', 'exec', '-T', 'postgres', 'sh', '-c', 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc')
         compose('exec', '-T', 'cassandra', 'nodetool', 'snapshot', '-t', directory.name, 'medical_audit', stdout=subprocess.DEVNULL)
-        output_to(directory/'cassandra-schema.cql', 'exec', '-T', 'cassandra', 'cqlsh', '-e', 'DESCRIBE KEYSPACE medical_audit')
-        compose('exec', '-T', 'cassandra', 'cqlsh', '-e', "COPY medical_audit.events TO '/tmp/medical-audit.csv' WITH HEADER=TRUE", stdout=subprocess.DEVNULL)
+        with (directory/'cassandra-schema.cql').open('wb') as schema: cqlsh('-e', 'DESCRIBE KEYSPACE medical_audit', stdout=schema)
+        (directory/'cassandra-schema.cql').chmod(0o600)
+        cqlsh('-e', "COPY medical_audit.events TO '/tmp/medical-audit.csv' WITH HEADER=TRUE", stdout=subprocess.DEVNULL)
         output_to(directory/'audit.csv', 'exec', '-T', 'cassandra', 'cat', '/tmp/medical-audit.csv')
         compose('exec', '-T', 'cassandra', 'rm', '/tmp/medical-audit.csv')
         # Export pins/blocks and deployment data using helper services scoped by compose volume names.
@@ -37,6 +42,9 @@ def backup():
             compose('start', 'ipfs', stdout=subprocess.DEVNULL)
         if (ROOT/'deployment.json').exists(): shutil.copy2(ROOT/'deployment.json', directory/'deployment.json')
         if (ROOT/'deployment-sepolia.json').exists(): shutil.copy2(ROOT/'deployment-sepolia.json', directory/'deployment-sepolia.json')
+        if (ROOT/'.env.audit-admin').exists():
+            shutil.copy2(ROOT/'.env.audit-admin',directory/'cassandra-admin.env')
+            (directory/'cassandra-admin.env').chmod(0o600)
         shutil.copy2(ROOT/'.env', directory/'keys.env')
         (directory/'keys.env').chmod(0o600)
         checks = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in directory.iterdir() if p.is_file()}
@@ -65,8 +73,12 @@ def restore(directory, confirm):
     with (directory/'postgres.dump').open('rb') as f:
         compose('exec', '-T', 'postgres', 'sh', '-c', 'pg_restore --clean --if-exists --exit-on-error -U "$POSTGRES_USER" -d "$POSTGRES_DB"', stdin=f)
     compose('cp', str(directory/'audit.csv'), 'cassandra:/tmp/medical-audit.csv')
-    compose('exec', '-T', 'cassandra', 'cqlsh', '-e', (directory/'cassandra-schema.cql').read_text().replace('CREATE KEYSPACE ', 'CREATE KEYSPACE IF NOT EXISTS ').replace('CREATE TABLE ', 'CREATE TABLE IF NOT EXISTS '))
-    compose('exec', '-T', 'cassandra', 'cqlsh', '-e', "TRUNCATE medical_audit.events; COPY medical_audit.events FROM '/tmp/medical-audit.csv' WITH HEADER=TRUE")
+    if (ROOT/'.env.audit-admin').exists():
+        # Authenticated cluster schema/roles are initialized by the administrator first.
+        cqlsh('-e', 'SELECT event_id FROM medical_audit.events LIMIT 1', stdout=subprocess.DEVNULL)
+    else:
+        cqlsh('-e', (directory/'cassandra-schema.cql').read_text().replace('CREATE KEYSPACE ', 'CREATE KEYSPACE IF NOT EXISTS ').replace('CREATE TABLE ', 'CREATE TABLE IF NOT EXISTS '))
+    cqlsh('-e', "TRUNCATE medical_audit.events; COPY medical_audit.events FROM '/tmp/medical-audit.csv' WITH HEADER=TRUE")
     compose('exec', '-T', 'cassandra', 'rm', '/tmp/medical-audit.csv')
     compose('stop', 'ipfs', stdout=subprocess.DEVNULL)
     with (directory/'ipfs.tar').open('rb') as f:
