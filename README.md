@@ -175,11 +175,11 @@ Các file `.env`, private key, backup, model tải xuống, dependency/build out
 ### 5.1. Lấy code
 
 ```powershell
-git clone URL_REPOSITORY_THAT medical-ledger
+git clone https://github.com/Shin201005/medical-ledger.git
 cd medical-ledger
 ```
 
-Thay URL mẫu bằng repository nhóm. Chọn đúng branch/commit được bàn giao. Clone không tải database, tài khoản, khóa AES, model OCR hoặc volume từ máy thành viên khác.
+
 
 ### 5.2. Tạo file cấu hình
 
