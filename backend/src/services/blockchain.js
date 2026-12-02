@@ -1,3 +1,4 @@
+import { delegatedCallMatches } from "./delegated-receipt.js";
 import {
   Contract,
   Interface,
@@ -64,13 +65,12 @@ export async function validateReceipt(op, txHash, wallet) {
       status: 409,
       code: "TRANSACTION_REVERTED",
     });
-  if (
-    tx.to?.toLowerCase() !== op.to.toLowerCase() ||
-    tx.from.toLowerCase() !== wallet?.toLowerCase() ||
-    tx.data.toLowerCase() !== op.data.toLowerCase() ||
-    Number(tx.chainId) !== op.chainId ||
-    tx.value !== 0n
-  )
+  const direct =
+    tx.to?.toLowerCase() === op.to.toLowerCase() &&
+    tx.from.toLowerCase() === wallet?.toLowerCase() &&
+    tx.data.toLowerCase() === op.data.toLowerCase() &&
+    Number(tx.chainId) === op.chainId && tx.value === 0n;
+  if (!direct && !delegatedCallMatches(op, tx, receipt, wallet, iface))
     throw Object.assign(new Error("TRANSACTION_MISMATCH"), {
       status: 422,
       code: "TRANSACTION_MISMATCH",

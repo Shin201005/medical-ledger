@@ -27,3 +27,4 @@ deployment-sepolia*.json
 *.DOCX
 *.pdf
 *.PDF
+!/README.md
