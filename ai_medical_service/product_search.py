@@ -1,6 +1,6 @@
 """Label OCR search preparation: original + gentle enhancement, no product/identity writes."""
 import cv2
-from image_lab import Steps, fit
+from image_steps import Steps, fit
 from product_ocr import format_lines
 
 

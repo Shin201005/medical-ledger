@@ -47,23 +47,7 @@ const labLimit = rateLimit({
   keyGenerator: (req) => req.user.id,
   handler: (req, res, next) => next(new AppError(429, "RATE_LIMIT")),
 });
-const mechanismSchema = z.enum([
-  "grayscale",
-  "brightness",
-  "contrast",
-  "negative",
-  "histogram",
-  "clahe",
-  "gaussian",
-  "median",
-  "bilateral",
-  "sharpen",
-  "restore",
-  "threshold",
-  "morphology",
-  "edges",
-  "face",
-]);
+const mechanismSchema = z.enum(["face"]);
 async function labResponse(response) {
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));

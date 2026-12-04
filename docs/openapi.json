@@ -2712,10 +2712,10 @@
         "tags": [
           "Image learning lab"
         ],
-        "summary": "List 15 introductory image-processing mechanisms; all authenticated roles",
+        "summary": "Face detection and comparison only; authenticated roles",
         "responses": {
           "200": {
-            "description": "Data wrapper with 15 catalog entries"
+            "description": "Data wrapper with one face catalog entry (mechanism number 15)"
           },
           "401": {
             "description": "Login required"
@@ -2728,8 +2728,8 @@
         "tags": [
           "Image learning lab"
         ],
-        "summary": "Show each intermediate image and explanation; no database or eKYC writes",
-        "description": "All authenticated roles; CSRF required. 1 input image, optional reference for face only. 5 MB per image. Preview max side 640px. Images are not persisted as records.",
+        "summary": "Twelve distinct face operations with image or information cards",
+        "description": "Authenticated roles; CSRF required. Each PNG/JPEG input max 5MB. Always 12 numbered operations. Each step has kind image/information, status completed/skipped, images array, details, metrics and one-line operation. The legacy image field is null for information/skipped cards. One input skips comparison stages 9-12; two valid single-face inputs share the same 12 cards. No eKYC or medical-record writes.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2744,20 +2744,6 @@
                   "mechanism": {
                     "type": "string",
                     "enum": [
-                      "grayscale",
-                      "brightness",
-                      "contrast",
-                      "negative",
-                      "histogram",
-                      "clahe",
-                      "gaussian",
-                      "median",
-                      "bilateral",
-                      "sharpen",
-                      "restore",
-                      "threshold",
-                      "morphology",
-                      "edges",
                       "face"
                     ]
                   },

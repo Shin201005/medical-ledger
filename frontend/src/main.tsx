@@ -139,7 +139,7 @@ function Layout() {
       : []),
     ["/verify", "Xác minh công khai", ShieldCheck],
   );
-  if (user) links.push(["/image-lab", "Thực hành xử lý ảnh", FlaskConical]);
+  if (user) links.push(["/image-lab", "Thực hành khuôn mặt", FlaskConical]);
   if (user) links.push(["/account/profile", "Thông tin tài khoản", Users]);
   if (user) links.push(["/account/wallet", "Liên kết ví / mạng", ShieldCheck]);
   return (

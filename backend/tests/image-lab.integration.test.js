@@ -40,7 +40,7 @@ before(async () => {
     res.setHeader("Content-Type", "application/json");
     if (req.url === "/api/image-lab/mechanisms") {
       res.end(
-        JSON.stringify([{ id: "grayscale", number: 1, title: "Ảnh xám" }]),
+        JSON.stringify([{ id: "face", number: 15, title: "Khuôn mặt" }]),
       );
       return;
     }
@@ -58,8 +58,8 @@ before(async () => {
       }
       res.end(
         JSON.stringify({
-          mechanism: { id: "grayscale" },
-          steps: [{ number: 1, image: "data:image/png;base64,AA==" }],
+          mechanism: { id: "face" },
+          steps: [{ number: 15, image: "data:image/png;base64,AA==" }],
         }),
       );
       return;
@@ -126,7 +126,7 @@ check(
         200,
       );
       const r = await call(role, "post", "/images/lab")
-        .field("mechanism", "grayscale")
+        .field("mechanism", "face")
         .attach("file", Buffer.from("test proxy only"), {
           filename: "label.png",
           contentType: "image/png",
@@ -137,7 +137,7 @@ check(
     assert.equal(
       (
         await clients.HOLDER.post("/api/v1/images/lab")
-          .field("mechanism", "grayscale")
+          .field("mechanism", "face")
           .attach("file", Buffer.from("x"), "x.png")
       ).status,
       403,
@@ -159,20 +159,20 @@ check(
     assert.equal(
       (
         await call("HOLDER", "post", "/images/lab")
-          .field("mechanism", "median")
+          .field("mechanism", "face")
           .attach("file", Buffer.from("x"), "x.pdf")
       ).status,
       422,
     );
     assert.equal(
-      (await call("HOLDER", "post", "/images/lab").field("mechanism", "median"))
+      (await call("HOLDER", "post", "/images/lab").field("mechanism", "face"))
         .status,
       422,
     );
     assert.equal(
       (
         await call("HOLDER", "post", "/images/lab")
-          .field("mechanism", "median")
+          .field("mechanism", "face")
           .attach("file", Buffer.from("x"), "x.png")
           .attach("reference", Buffer.from("x"), "r.png")
       ).status,

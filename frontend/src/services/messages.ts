@@ -23,7 +23,7 @@ export const messages: Record<string, string> = {
   IMAGE_LAB_UNAVAILABLE:
     "Dịch vụ thực hành ảnh chưa sẵn sàng hoặc xử lý quá thời gian. Kiểm tra AI đã được build và chạy đúng bản mới.",
   IMAGE_LAB_MECHANISM_INVALID:
-    "Cơ chế xử lý chưa hợp lệ. Hãy chọn một trong 15 cơ chế.",
+    "Cơ chế xử lý chưa hợp lệ. Trang này chỉ hỗ trợ phát hiện và đối chiếu khuôn mặt.",
   IMAGE_LAB_REFERENCE_NOT_ALLOWED:
     "Ảnh đối chiếu chỉ dùng cho cơ chế khuôn mặt.",
   IMAGE_LAB_IMAGE_TOO_SMALL:

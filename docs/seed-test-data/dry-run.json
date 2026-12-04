@@ -1,0 +1,99 @@
+{
+  "dryRun": true,
+  "organizations": [
+    {
+      "code": "TESTDATA_A",
+      "name": "Cơ sở kiểm thử A — dữ liệu giả"
+    },
+    {
+      "code": "TESTDATA_B",
+      "name": "Cơ sở kiểm thử B — dữ liệu giả"
+    }
+  ],
+  "accounts": [
+    {
+      "email": "issuer.a@test.invalid",
+      "name": "Cơ sở kiểm thử A",
+      "role": "ISSUER",
+      "org": "A",
+      "profile": null,
+      "insuranceId": null,
+      "birthDate": null,
+      "active": true
+    },
+    {
+      "email": "issuer.b@test.invalid",
+      "name": "Cơ sở kiểm thử B",
+      "role": "ISSUER",
+      "org": "B",
+      "profile": null,
+      "insuranceId": null,
+      "birthDate": null,
+      "active": true
+    },
+    {
+      "email": "manager.a@test.invalid",
+      "name": "Thanh tra kiểm thử A",
+      "role": "MANAGER",
+      "org": "A",
+      "profile": null,
+      "insuranceId": null,
+      "birthDate": null,
+      "active": true
+    },
+    {
+      "email": "manager.b@test.invalid",
+      "name": "Thanh tra kiểm thử B",
+      "role": "MANAGER",
+      "org": "B",
+      "profile": null,
+      "insuranceId": null,
+      "birthDate": null,
+      "active": true
+    },
+    {
+      "email": "patient.a@test.invalid",
+      "name": "Nguyễn Minh Khoa",
+      "role": "HOLDER",
+      "org": null,
+      "profile": "PATIENT",
+      "insuranceId": "DN4010123456789",
+      "birthDate": "2002-08-15",
+      "active": true
+    },
+    {
+      "email": "patient.b@test.invalid",
+      "name": "Trần Thị Demo",
+      "role": "HOLDER",
+      "org": null,
+      "profile": "PATIENT",
+      "insuranceId": "DN4010123456790",
+      "birthDate": "2001-05-20",
+      "active": true
+    },
+    {
+      "email": "doctor@test.invalid",
+      "name": "Bác sĩ kiểm thử",
+      "role": "HOLDER",
+      "org": null,
+      "profile": "DOCTOR",
+      "insuranceId": null,
+      "birthDate": null,
+      "active": true
+    },
+    {
+      "email": "locked@test.invalid",
+      "name": "Tài khoản khóa kiểm thử",
+      "role": "HOLDER",
+      "org": null,
+      "profile": "PATIENT",
+      "insuranceId": "DN4010123456791",
+      "birthDate": "2000-01-01",
+      "active": false
+    }
+  ],
+  "products": 100,
+  "packageImages": 6,
+  "wallets": "NULL for all NEW users; existing users unchanged",
+  "notice": "Run --apply to insert. No eKYC approval, records, fake txHash or chain actions."
+}

@@ -2,7 +2,7 @@
 import base64
 import cv2
 import numpy as np
-from image_lab import fit, Steps
+from image_steps import fit, Steps
 
 def describe_package(image):
     source=fit(image,maximum=640)

@@ -1,6 +1,6 @@
 # Medical Ledger — Hệ thống quản lý và xác minh hồ sơ y tế
 
-Medical Ledger là project học tập tích hợp quản lý hồ sơ y tế, phân quyền, eKYC, xử lý ảnh, quản lý sản phẩm y tế và xác minh trên blockchain Ethereum Sepolia. Tài liệu này mô tả bản mã nguồn có **lab RBAC/ABAC và bộ đối soát giao dịch MetaMask ủy quyền cập nhật ngày 30/11**, biên soạn ngày 02/12/2026.
+Medical Ledger là project học tập tích hợp quản lý hồ sơ y tế, phân quyền, eKYC, xử lý ảnh, quản lý sản phẩm y tế và xác minh trên blockchain Ethereum Sepolia. Tài liệu này mô tả bản mã nguồn có **lab RBAC/ABAC và bộ đối soát giao dịch MetaMask ủy quyền cập nhật ngày 30/11**, bổ sung dữ liệu test và tài liệu ngày 04/12/2026.
 
 Ứng dụng dùng dữ liệu giả để nghiên cứu và demo. Không phải hệ thống chẩn đoán hoặc nền tảng y tế đã được chứng nhận để vận hành với bệnh án thật.
 
@@ -59,8 +59,8 @@ Module thuốc/vật tư có mã sản phẩm, tên, số lượng, đơn vị, 
 
 ### Xử lý ảnh và kịch bản
 
-- Phòng thực hành 15 cơ chế: ảnh xám, sáng, tương phản, âm bản, histogram, CLAHE, Gaussian, trung vị, bilateral, làm nét, khôi phục ảnh nhiễu mô phỏng, nhị phân, hình thái học, biên và khuôn mặt.
-- Hiển thị ảnh từng bước, tham số, giải thích và tải ảnh kết quả.
+- Phòng thực hành tập trung cơ chế 15: phát hiện và đối chiếu khuôn mặt. 14 cơ chế độc lập cũ đã bỏ khỏi trang/API thực hành; các phép lọc còn cần cho OCR, X-quang và tìm sản phẩm vẫn được giữ tại module tương ứng.
+- Trang khuôn mặt hiển thị đúng 12 thao tác không tính trùng, ảnh/dữ liệu/model/tọa độ tách thẻ; khoảng cách ở bước 11, kết luận ngưỡng ở bước 12. Hai ảnh được ghép theo cùng thao tác. Bước chưa đủ dữ liệu ghi Chưa thực hiện; không tạo ảnh giả cho thao tác thông tin.
 - Xử lý X-quang hỗ trợ quan sát bằng các phép xử lý ảnh; không chẩn đoán bệnh và không tự nối kết quả vào tệp phát hành.
 - Làm sạch CSV và script Python chuẩn bị hồ sơ qua API; kết quả chuẩn bị chưa đồng nghĩa đã ký/phát hành blockchain.
 - Script vận hành backup, khôi phục, retention và tác vụ định kỳ.
@@ -86,6 +86,36 @@ Module thuốc/vật tư có mã sản phẩm, tên, số lượng, đơn vị, 
 | Người xác minh công khai | Kiểm tra ID/hash/trạng thái | Không phải role JWT thứ năm; không chỉnh sửa và không tải hồ sơ |
 
 RBAC kiểm tra role; các điều kiện ABAC/ownership kiểm tra cơ sở, chủ hồ sơ, trạng thái và thời hạn quyền. Ẩn nút frontend không thay thế kiểm tra backend.
+
+### 2.1. Chức năng nào cần ví, AI và gas?
+
+| Chức năng | Cần ví/gas? | Cần AI? |
+|---|---|---|
+| Đăng nhập, sửa thông tin, đổi mật khẩu | Không | Không |
+| CRUD/import/export sản phẩm | Không | Không |
+| OCR nhãn/điền form/tìm theo chữ trong ảnh | Không | Có |
+| Tìm bao bì | Không | Có; cần ảnh mẫu/descriptor |
+| eKYC ảnh thẻ và selfie | Gửi/xét không tạo giao dịch | Có; duyệt và liên kết ví là hai việc riêng |
+| Thực hành khuôn mặt12thao tác | Không | Python/OpenCV; đối chiếu cần face_recognition |
+| Tạo tệp mã hóa/lưu Pinata | Chưa nhất thiết có transaction ở bước upload | Không |
+| Ký phát hành hồ sơ | Ví ISSUER, gas | Không gọi AI để quyết định phát hành |
+| Gán scope, cấp/gỡ whitelist | Ví ADMIN, gas | Không |
+| Cấp/thu hồi quyền bác sĩ | Ví chủ hồ sơ, gas | Không |
+| Đình chỉ | Ví MANAGER đúng scope, gas | Không |
+| Đọc/xác minh/tải/đối soát tx đã gửi | Không gửi transaction mới | Không |
+| Lab RBAC/ABAC | Không | Không |
+
+Pinata/RPC vẫn có hạn mức hoặc phí dịch vụ ngoài gas. Đọc/tải không có gas không đồng nghĩa mọi hạ tầng miễn phí vô hạn.
+
+### 2.2. Luồng chia sẻ hồ sơ
+
+1. ISSUER tạo bệnh án cho HOLDER hợp lệ và ký phát hành thành công.
+2. Bệnh nhân mở hồ sơ của mình, chọn bác sĩ (HOLDER profile DOCTOR, có ví) và thời hạn.
+3. MetaMask chọn đúng ví bệnh nhân trên Sepolia → ký cấp quyền → chờ confirm.
+4. Bác sĩ đăng nhập, mở hồ sơ trong thời hạn và tải nếu kiểm tra backend/on-chain cho phép.
+5. Bệnh nhân có thể ký thu hồi trước hạn; quyền hết hạn/thu hồi chặn truy cập về sau, không xóa bản PDF bác sĩ đã tải trước đó.
+
+Liên kết ví không tự cấp quyền, và thay đổi role/profile không tự tạo consent on-chain.
 
 ## 3. Kiến trúc và công nghệ
 
@@ -120,66 +150,484 @@ Các bảng nghiệp vụ chính: `organizations`, `users`, `profiles`, `session
 
 ## 4. Cấu trúc mã nguồn
 
+### 4.1. Cây thư mục nguồn
+
+Cây dưới liệt kê các file nguồn backend/frontend/Python/contract/script/test của bản đang bàn giao. Không liệt kê dependency đã cài, output build, model, cache, file bí mật hoặc toàn bộ báo cáo/ảnh lịch sử trong docs. Nếu clone bản cũ chưa có seed-test-data, cần cập nhật bộ seed ngày04/12 trước khi dùng mục seed.
+
 ```text
 medical-ledger/
 ├── backend/
-│   ├── src/
-│   │   ├── app.js                   # Express, middleware và router
-│   │   ├── server.js                # Khởi động API
-│   │   ├── config/                  # Env, Sequelize, migration, seed local
-│   │   ├── middlewares/             # Authentication, CSRF, role, validation
-│   │   ├── modules/                 # Auth, users, records, products, consent...
-│   │   │   └── demo-authorization/  # Sandbox RBAC/ABAC
-│   │   ├── services/                # Crypto, IPFS, blockchain, audit, queue...
-│   │   └── jobs/worker.js
 │   ├── migrations/
-│   └── tests/
+│   │   ├── 001-initial.cjs
+│   │   ├── 002-audit-context.cjs
+│   │   ├── 003-record-network.cjs
+│   │   ├── 004-wallet-challenges.cjs
+│   │   ├── 005-medical-products.cjs
+│   │   ├── 006-product-package-images.cjs
+│   │   └── 007-audit-integrity.cjs
+│   ├── src/
+│   │   ├── config/
+│   │   │   ├── db.js
+│   │   │   ├── env.js
+│   │   │   ├── migrate.js
+│   │   │   └── seed.js
+│   │   ├── jobs/
+│   │   │   └── worker.js
+│   │   ├── middlewares/
+│   │   │   └── security.js
+│   │   ├── modules/
+│   │   │   ├── audit/
+│   │   │   │   ├── checkpoint.js
+│   │   │   │   ├── controller.js
+│   │   │   │   ├── repository.js
+│   │   │   │   ├── routes.js
+│   │   │   │   └── service.js
+│   │   │   ├── auth/
+│   │   │   │   ├── controller.js
+│   │   │   │   ├── repository.js
+│   │   │   │   ├── routes.js
+│   │   │   │   ├── service.js
+│   │   │   │   ├── validation.js
+│   │   │   │   └── wallet.js
+│   │   │   ├── blockchain/
+│   │   │   │   ├── controller.js
+│   │   │   │   ├── repository.js
+│   │   │   │   ├── routes.js
+│   │   │   │   ├── service.js
+│   │   │   │   └── validation.js
+│   │   │   ├── consent/
+│   │   │   │   ├── controller.js
+│   │   │   │   ├── repository.js
+│   │   │   │   ├── routes.js
+│   │   │   │   ├── service.js
+│   │   │   │   └── validation.js
+│   │   │   ├── demo-authorization/
+│   │   │   │   └── routes.js
+│   │   │   ├── doctors/
+│   │   │   │   ├── controller.js
+│   │   │   │   ├── repository.js
+│   │   │   │   ├── routes.js
+│   │   │   │   ├── service.js
+│   │   │   │   └── validation.js
+│   │   │   ├── ekyc/
+│   │   │   │   ├── controller.js
+│   │   │   │   ├── decision.js
+│   │   │   │   ├── repository.js
+│   │   │   │   ├── routes.js
+│   │   │   │   ├── service.js
+│   │   │   │   ├── settle.js
+│   │   │   │   └── validation.js
+│   │   │   ├── hospitals/
+│   │   │   │   ├── controller.js
+│   │   │   │   ├── repository.js
+│   │   │   │   ├── routes.js
+│   │   │   │   ├── service.js
+│   │   │   │   └── validation.js
+│   │   │   ├── laboratories/
+│   │   │   │   ├── controller.js
+│   │   │   │   ├── image-routes.js
+│   │   │   │   ├── routes.js
+│   │   │   │   └── service.js
+│   │   │   ├── medical-records/
+│   │   │   │   ├── controller.js
+│   │   │   │   ├── repository.js
+│   │   │   │   ├── routes.js
+│   │   │   │   ├── service.js
+│   │   │   │   └── validation.js
+│   │   │   ├── patients/
+│   │   │   │   ├── controller.js
+│   │   │   │   ├── repository.js
+│   │   │   │   ├── routes.js
+│   │   │   │   ├── service.js
+│   │   │   │   └── validation.js
+│   │   │   ├── prescriptions/
+│   │   │   │   ├── controller.js
+│   │   │   │   ├── routes.js
+│   │   │   │   └── service.js
+│   │   │   ├── products/
+│   │   │   │   ├── image-match.js
+│   │   │   │   ├── image-search.js
+│   │   │   │   ├── package-images.js
+│   │   │   │   ├── package-match.js
+│   │   │   │   ├── routes.js
+│   │   │   │   ├── service.js
+│   │   │   │   ├── transfer.js
+│   │   │   │   └── validation.js
+│   │   │   ├── users/
+│   │   │   │   ├── controller.js
+│   │   │   │   ├── repository.js
+│   │   │   │   ├── routes.js
+│   │   │   │   ├── service.js
+│   │   │   │   └── validation.js
+│   │   │   └── verification/
+│   │   │       ├── controller.js
+│   │   │       ├── repository.js
+│   │   │       ├── routes.js
+│   │   │       ├── service.js
+│   │   │       └── validation.js
+│   │   ├── services/
+│   │   │   ├── audit-signature.js
+│   │   │   ├── audit.js
+│   │   │   ├── blockchain.js
+│   │   │   ├── crypto.js
+│   │   │   ├── delegated-receipt.js
+│   │   │   ├── health.js
+│   │   │   ├── ipfs.js
+│   │   │   ├── network.js
+│   │   │   ├── queue.js
+│   │   │   ├── record-commitment.js
+│   │   │   └── request-context.js
+│   │   ├── utils/
+│   │   │   ├── errors.js
+│   │   │   └── messages.js
+│   │   ├── app.js
+│   │   └── server.js
+│   ├── tests/
+│   │   ├── fixtures/
+│   │   │   └── sepolia-delegated-revoke.json
+│   │   ├── accounts.integration.test.js
+│   │   ├── api.integration.test.js
+│   │   ├── audit-signature.test.js
+│   │   ├── crypto.test.js
+│   │   ├── delegated-receipt.test.js
+│   │   ├── demo-authorization-boundary.test.js
+│   │   ├── demo-authorization.test.js
+│   │   ├── ekyc-decision.test.js
+│   │   ├── errors.test.js
+│   │   ├── image-lab.integration.test.js
+│   │   ├── network.test.js
+│   │   ├── package-match.test.js
+│   │   ├── pinata.test.js
+│   │   ├── product-image-match.test.js
+│   │   ├── products.integration.test.js
+│   │   ├── products.test.js
+│   │   ├── record-commitment.test.js
+│   │   ├── seed-test-data.test.js
+│   │   └── validation.test.js
+│   └── package.json
 ├── frontend/
-│   └── src/
-│       ├── main.tsx                # Route và khởi tạo frontend
-│       ├── features/               # Màn hình theo nghiệp vụ
-│       ├── components/             # Thành phần giao diện
-│       └── services/               # API client, thông báo
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── Notifications.tsx
+│   │   │   ├── ProtectedRoute.tsx
+│   │   │   └── UI.tsx
+│   │   ├── features/
+│   │   │   ├── admin/
+│   │   │   │   └── Admin.tsx
+│   │   │   ├── audit/
+│   │   │   │   └── Audit.tsx
+│   │   │   ├── auth/
+│   │   │   │   ├── AccountProfile.tsx
+│   │   │   │   ├── ChangePassword.tsx
+│   │   │   │   ├── LinkWallet.tsx
+│   │   │   │   ├── Login.tsx
+│   │   │   │   └── Session.tsx
+│   │   │   ├── blockchain/
+│   │   │   │   ├── Transactions.tsx
+│   │   │   │   └── wallet.ts
+│   │   │   ├── dashboard/
+│   │   │   │   └── Dashboard.tsx
+│   │   │   ├── ekyc/
+│   │   │   │   └── Ekyc.tsx
+│   │   │   ├── image-lab/
+│   │   │   │   └── ImageLab.tsx
+│   │   │   ├── laboratories/
+│   │   │   │   └── Laboratories.tsx
+│   │   │   ├── products/
+│   │   │   │   ├── PackageImages.tsx
+│   │   │   │   ├── ProductImageSearch.tsx
+│   │   │   │   └── Products.tsx
+│   │   │   ├── records/
+│   │   │   │   └── Records.tsx
+│   │   │   └── verification/
+│   │   │       └── Verify.tsx
+│   │   ├── services/
+│   │   │   ├── api.ts
+│   │   │   └── messages.ts
+│   │   ├── main.tsx
+│   │   ├── style.css
+│   │   └── vite-env.d.ts
+│   ├── index.html
+│   ├── package.json
+│   ├── postcss.config.cjs
+│   ├── tailwind.config.cjs
+│   ├── tsconfig.json
+│   └── vite.config.ts
 ├── ai_medical_service/
-│   ├── main.py                     # FastAPI
-│   ├── identity.py                 # OCR/khuôn mặt
-│   ├── image_lab.py                # 15 cơ chế và ảnh trung gian
-│   ├── product_search.py           # OCR tìm nhãn
-│   ├── package_search.py           # Đặc trưng/tìm bao bì
+│   ├── tests/
+│   │   ├── test_identity_fields.py
+│   │   ├── test_image_lab.py
+│   │   ├── test_package_search.py
+│   │   ├── test_product_ocr.py
+│   │   ├── test_product_search.py
+│   │   └── test_service.py
+│   ├── csv_service.py
+│   ├── diagnose_identity.py
+│   ├── face_processing.py
+│   ├── identity.py
+│   ├── identity_fields.py
+│   ├── image_lab.py
+│   ├── image_steps.py
+│   ├── imaging.py
+│   ├── main.py
+│   ├── package_search.py
+│   ├── product_ocr.py
+│   ├── product_search.py
 │   └── requirements.txt
 ├── contracts/
-│   ├── contracts/MedicalRecordRegistry.sol
+│   ├── contracts/
+│   │   └── MedicalRecordRegistry.sol
 │   ├── scripts/
-│   └── test/
-├── scripts/                        # Deploy, bootstrap, batch, backup, kiểm thử
-├── docker/                         # Dockerfile, Nginx, Cassandra startup
+│   │   └── deploy.cjs
+│   ├── test/
+│   │   ├── gas-report.cjs
+│   │   └── registry.cjs
+│   ├── hardhat.config.cjs
+│   └── package.json
+├── docker/
+│   ├── ai.Dockerfile
+│   ├── cassandra-start.sh
+│   ├── frontend.Dockerfile
+│   ├── nginx.conf
+│   └── node.Dockerfile
+├── scripts/
+│   ├── adopt-audit-history.mjs
+│   ├── batch_lab_sync.py
+│   ├── bootstrap-admin.mjs
+│   ├── demo-scenario.mjs
+│   ├── deploy-local.cjs
+│   ├── deploy-sepolia.mjs
+│   ├── init-audit-cluster.mjs
+│   ├── init.mjs
+│   ├── medical.ps1
+│   ├── medical.sh
+│   ├── nightly.py
+│   ├── nightly.sh
+│   ├── ops.py
+│   ├── reset-demo.mjs
+│   ├── run-ai.mjs
+│   ├── schedule-backup.ps1
+│   ├── seed-products.mjs
+│   ├── seed-test-data.mjs
+│   ├── test-accounts.mjs
+│   ├── test-ai-pipeline.mjs
+│   ├── test-backup.mjs
+│   ├── test-batch.mjs
+│   ├── test-cassandra.mjs
+│   ├── test-image-lab.mjs
+│   ├── test-integration.mjs
+│   ├── test-products.mjs
+│   ├── test-sql-injection.mjs
+│   └── upgrade-security.mjs
+├── tests/
+│   ├── accounts-ui/
+│   │   └── profile.spec.ts
+│   ├── ekyc-ui/
+│   │   ├── ekyc.spec.ts
+│   │   └── identity-result.spec.ts
+│   ├── fixtures/
+│   │   ├── demo.pdf
+│   │   └── lab.csv
+│   ├── image-lab-ui/
+│   │   ├── fixtures/
+│   │   │   ├── catalog.json
+│   │   │   └── results.json
+│   │   └── image-lab.spec.ts
+│   ├── package-ui/
+│   │   ├── fixtures/
+│   │   │   └── packages.json
+│   │   ├── form-image.spec.ts
+│   │   ├── packages.spec.ts
+│   │   └── security-requirements.spec.ts
+│   ├── product-search-ui/
+│   │   ├── fixtures/
+│   │   │   └── analysis.json
+│   │   └── search.spec.ts
+│   ├── products-ui/
+│   │   ├── products.spec.ts
+│   │   └── sidebar.spec.ts
+│   ├── ui/
+│   │   └── main.spec.ts
+│   └── upgrade-ui/
+│       └── account.spec.ts
 ├── docs/
-│   ├── openapi.json                # Backend đọc khi khởi động — phải giữ
-│   ├── demo-authorization/         # Helper Console, hướng dẫn và kết quả test
-│   └── delegated-receipt/          # Hướng dẫn đối soát MetaMask ủy quyền
-├── tests/                          # Kiểm thử UI
-├── docker-compose.yml              # Mặc định Sepolia, Cassandra một node
-├── docker-compose.local.yml        # Override Hardhat local
-├── docker-compose.audit-cluster.yml # Cụm Cassandra tùy chọn
-├── package.json
-├── package-lock.json
+│   ├── openapi.json                 # Hợp đồng API, backend đọc khi khởi tạo
+│   ├── seed-test-data/              # Tài khoản/sản phẩm, ảnh/PDF/CSV tổng hợp
+│   ├── face-lab/                    # Hướng dẫn 12 thao tác và kiểm thử
+│   ├── demo-authorization/          # Lab phân quyền, helper Console
+│   ├── delegated-receipt/           # Đối soát giao dịch ủy quyền
+│   └── ...                         # Kiến trúc, bảo mật, kết quả test và tài liệu lịch sử
+├── .dockerignore
 ├── .env.example
 ├── .env.local.example
-└── .env.sepolia-deploy.example
+├── .env.sepolia-deploy.example
+├── .gitignore
+├── README.md
+├── docker-compose.audit-cluster.yml
+├── docker-compose.local.yml
+├── docker-compose.yml
+├── package-lock.json
+├── package.json
+├── playwright.accounts.config.ts
+├── playwright.config.ts
+├── playwright.ekyc.config.ts
+├── playwright.image-lab-regression.config.ts
+├── playwright.image-lab.config.ts
+├── playwright.packages.config.ts
+├── playwright.product-search.config.ts
+├── playwright.products.config.ts
+├── playwright.upgrade.config.ts
+└── demo-input/ và demo-output/     # Tạo khi demo; báo cáo mật khẩu không commit
 ```
 
-Các file `.env`, private key, backup, model tải xuống, dependency/build output không được đưa lên Git. Có thể không commit tài liệu Word/PDF, nhưng **không bỏ `requirements.txt`, lockfile hoặc `docs/openapi.json`**.
+### 4.2. Quy ước module backend
+
+| Tên file | Vai trò |
+|---|---|
+| `routes.js` | Đường dẫn HTTP, middleware role, upload và validation |
+| `controller.js` | Nhận request, gọi service, trả response |
+| `service.js` | Quy tắc nghiệp vụ, kiểm tra quyền theo dữ liệu và transaction |
+| `repository.js` | Xuất model/điểm truy cập dữ liệu; nhiều nơi chỉ là lớp mỏng |
+| `validation.js` | Schema đầu vào bằng Zod |
+
+Không phải module nào cũng có đủ5file. `app.js` gắn authentication/CSRF và router; `server.js` khởi động API; `jobs/worker.js` xử lý nền, không phải một trang web. Các lớp không tự tạo cơ chế bảo mật nếu đường gọi bỏ qua kiểm tra service.
+
+### 4.3. Backend: chức năng nằm ở đâu?
+
+Tất cả đường dẫn dưới nằm trong `backend/src/`.
+
+| Module/file | Chức năng |
+|---|---|
+| `modules/auth/` | Đăng nhập, refresh, logout, thông tin phiên, đổi mật khẩu |
+| `modules/auth/wallet.js` | Challenge ký liên kết ví, kiểm tra và cập nhật liên kết |
+| `modules/users/` | ADMIN tạo/xem/sửa/khóa tài khoản, cập nhật hồ sơ cá nhân theo quyền |
+| `modules/hospitals/` | Quản lý cơ sở y tế; không đồng nghĩa đã gán scope on-chain |
+| `modules/medical-records/` | Tạo/list/detail/file, kiểm tra truy cập, mã hóa/upload và các entry của hồ sơ |
+| `modules/blockchain/service.js` | Chuẩn bị operation ISSUE/GRANT/REVOKE/INVALIDATE/SCOPE/WHITELIST; confirm theo quyền |
+| `modules/consent/` | Xem quyền truy cập và thời hạn; thay đổi on-chain qua blockchain operations |
+| `modules/verification/` | Xác minh công khai ID/hash, trả dữ liệu đã giới hạn |
+| `modules/ekyc/` | Nhận yêu cầu định danh, xem trạng thái, xét duyệt và cập nhật kết quả |
+| `modules/ekyc/decision.js` | Quy tắc đối chiếu thông tin, mặt và quyết định hỗ trợ |
+| `modules/ekyc/settle.js` | Hoàn tất job, cập nhật trạng thái, xử lý số lần thất bại |
+| `modules/doctors/` | Profile/chứng chỉ bác sĩ theo quy tắc nghiệp vụ |
+| `modules/patients/` | Thông tin bệnh nhân theo quyền |
+| `modules/prescriptions/` | Đọc dữ liệu đơn thuốc của hồ sơ được phép truy cập |
+| `modules/laboratories/` | Làm sạch CSV, proxy xử lý ảnh/X-quang và API thực hành khuôn mặt |
+| `modules/products/service.js` | CRUD, phân trang, tìm chữ, copy/bulk và phạm vi cơ sở |
+| `modules/products/transfer.js` | Import, kiểm tra hàng dữ liệu, xuất CSV |
+| `modules/products/image-search.js` | Lấy sản phẩm đúng phạm vi, điều phối OCR và xếp hạng theo chữ |
+| `modules/products/image-match.js` | Chuẩn hóa/so tên, hàm lượng và chấm điểm gợi ý từ OCR |
+| `modules/products/package-images.js` | Lưu preview/descriptor ảnh mẫu, điều phối tìm bao bì |
+| `modules/products/package-match.js` | Schema descriptor và điểm tương đồng HSV/ORB/dHash |
+| `modules/audit/` | Tra cứu audit, integrity/checkpoint theo quyền |
+| `modules/demo-authorization/routes.js` | Sandbox phân quyền, tách biệt tài nguyên giả khỏi nghiệp vụ |
+| `services/crypto.js` | AES-GCM, AAD, SHA-256 và kiểm tra giải mã |
+| `services/ipfs.js` | Adapter IPFS/Pinata, upload/đọc bản mã và health |
+| `services/blockchain.js` | ABI, provider, chain health, kiểm tra receipt và canonical block |
+| `services/delegated-receipt.js` | Kiểm tra wrapper single-call Sepolia được hỗ trợ |
+| `services/record-commitment.js` | Commitment hồ sơ mới và tương thích dữ liệu cũ |
+| `services/network.js` | Ví hợp lệ, chặn ví Hardhat công khai trên Sepolia, khớp mạng hồ sơ |
+| `services/audit.js`, `audit-signature.js` | Ghi outbox/ký sự kiện, chuyển sang Cassandra, đối chiếu |
+| `services/queue.js` | Redis và BullMQ cho eKYC |
+| `services/health.js` | Kiểm tra các dịch vụ phụ thuộc |
+| `middlewares/security.js` | JWT/session, CSRF, Origin, role và validation |
+| `utils/errors.js`, `messages.js` | Chuẩn hóa lỗi, thông báo người dùng và requestId |
+| `config/db.js`, `env.js` | Model và đọc/kiểm tra cấu hình |
+| `config/migrate.js` | Áp dụng migration có theo dõi; không tạo user demo |
+| `config/seed.js` | Seed local có guard; không phải seed test Sepolia mới |
+
+### 4.4. Python: phân biệt đúng bốn luồng ảnh
+
+| File trong `ai_medical_service/` | Vai trò |
+|---|---|
+| `main.py` | FastAPI, token nội bộ, kiểm tra upload và endpoint |
+| `identity.py` | OCR và đặc trưng khuôn mặt của luồng eKYC |
+| `identity_fields.py` | Chuẩn hóa/trích xuất mã thẻ, họ tên, ngày sinh từ kết quả OCR |
+| `diagnose_identity.py` | Công cụ chẩn đoán thử OCR/field; không tự duyệt tài khoản |
+| `imaging.py` | Decode/kiểm tra ảnh và pipeline hỗ trợ quan sát X-quang |
+| `face_processing.py` | Thuật toán thực hành: phát hiện mặt, mốc, vector và khoảng cách; thao tác01–12 |
+| `image_lab.py` | Tạo đúng12thẻ ảnh/thông tin của trang thực hành; không tự ghi eKYC |
+| `image_steps.py` | Helper fit/PNG/metadata còn dùng bởi OCR/tìm bao bì |
+| `product_ocr.py` | OCR nhãn để hỗ trợ điền thông tin sản phẩm |
+| `product_search.py` | Các biến thể tiền xử lý/OCR phục vụ tìm sản phẩm theo chữ trong ảnh |
+| `package_search.py` | Trích descriptor màu HSV, ORB và dHash, preview bao bì |
+| `csv_service.py` | Pandas kiểm tra và làm sạch CSV |
+| `requirements.txt` | Dependency AI; phải giữ trên Git và trong Docker build context |
+
+`identity.py` không gọi `face_processing.py` ở bản hiện tại. Cả hai dùng model có sẵn nhưng detector/luồng khác nhau; không nói trang thực hành thay thế eKYC. `face_processing.py` nhận module recognition qua hàm encode_face; import có điều kiện ở image_lab khi cần đối chiếu hai ảnh.
+
+### 4.5. Frontend: màn hình và mã nguồn
+
+| Route | File trong `frontend/src/` | Đối tượng |
+|---|---|---|
+| `/login` | `features/auth/Login.tsx` | Người dùng đăng nhập |
+| `/` | `features/dashboard/Dashboard.tsx` | Tài khoản đã đăng nhập |
+| `/account/profile` | `features/auth/AccountProfile.tsx` | Thông tin cá nhân |
+| `/account/password` | `features/auth/ChangePassword.tsx` | Đổi mật khẩu |
+| `/account/wallet` | `features/auth/LinkWallet.tsx` | Liên kết/kiểm tra ví |
+| `/admin` | `features/admin/Admin.tsx` | ADMIN |
+| `/records`, `/records/:id` | `features/records/Records.tsx` | Danh sách/chi tiết theo quyền backend |
+| `/products` | `features/products/Products.tsx` | ADMIN/ISSUER |
+| Trong trang sản phẩm | `features/products/ProductImageSearch.tsx` | Ảnh/chữ OCR để tìm |
+| Trong trang sản phẩm | `features/products/PackageImages.tsx` | Ảnh mẫu và tìm bao bì |
+| `/ekyc` | `features/ekyc/Ekyc.tsx` | HOLDER gửi, ADMIN xem/xét |
+| `/transactions` | `features/blockchain/Transactions.tsx` | Yêu cầu/giao dịch của tài khoản |
+| `/laboratories` | `features/laboratories/Laboratories.tsx` | ISSUER, CSV và X-quang |
+| `/image-lab` | `features/image-lab/ImageLab.tsx` | Các role đã đăng nhập,12thao tác khuôn mặt |
+| `/audit` | `features/audit/Audit.tsx` | ADMIN/MANAGER theo phạm vi |
+| `/verify` | `features/verification/Verify.tsx` | Công khai |
+
+- `main.tsx`: layout/menu và định tuyến; `ProtectedRoute.tsx`: chặn route phía frontend.
+- `features/auth/Session.tsx`: trạng thái phiên/refresh phía client.
+- `features/blockchain/wallet.ts`: yêu cầu MetaMask ký, lưu ID giao dịch đang chờ và gọi confirm; không lưu private key.
+- `services/api.ts`: gửi request, cookie/CSRF và tải file; `services/messages.ts`: lỗi thân thiện.
+- `style.css`: giao diện; `components/UI.tsx`: thành phần dùng chung.
+
+### 4.6. Migration và cấu trúc lưu trữ
+
+| Migration | Mục đích |
+|---|---|
+| `001-initial.cjs` | Schema nghiệp vụ nền ban đầu |
+| `002-audit-context.cjs` | Ngữ cảnh audit |
+| `003-record-network.cjs` | Thông tin mạng/phiên bản hồ sơ |
+| `004-wallet-challenges.cjs` | Challenge liên kết ví |
+| `005-medical-products.cjs` | Sản phẩm y tế |
+| `006-product-package-images.cjs` | Preview/descriptor bao bì |
+| `007-audit-integrity.cjs` | Hash/chữ ký audit và trigger bảo vệ nội dung |
+
+PostgreSQL lưu tài khoản/metadata/session/sản phẩm/consent/cache giao dịch và outbox; không lưu bản PDF bệnh án rõ. `profiles.data` chứa dữ liệu nghiệp vụ theo schema hiện tại, không có nghĩa mọi field SQL đều được AES hóa. IPFS/Pinata giữ bản mã tệp. Preview ảnh sản phẩm là ảnh mẫu không phải bệnh án mã hóa. Cassandra giữ sự kiện audit đồng bộ; Sepolia giữ trạng thái và thông tin on-chain có thể quan sát công khai.
+
+### 4.7. Các script cần biết
+
+| Script | Mục đích/điều kiện |
+|---|---|
+| `bootstrap-admin.mjs` | Tạo ADMIN cho DB mới, ví trùng deployer; giữ mật khẩu cũ khi admin đã có |
+| `deploy-sepolia.mjs` | Deploy contract test qua file bí mật riêng; không phải lệnh mở máy mỗi ngày |
+| `deploy-local.cjs` | Triển khai local trong Compose, không dùng nhầm đường dẫn container trên host |
+| `run-ai.mjs` | Đọc .env, chọn Python venv/Conda và mở Uvicorn |
+| `seed-products.mjs` | Thêm50sản phẩm cho ISSUER được chọn, không tự tạo tài khoản/ví |
+| `seed-test-data.mjs` | Bộ test04/12:8tài khoản,2cơ sở,100sản phẩm, ảnh mẫu; không gán ví/approve/chain |
+| `batch_lab_sync.py` | Chuẩn bị hồ sơ từ CSV qua API, chưa tự ký transaction |
+| `upgrade-security.mjs` | Bổ sung audit key và tùy chọn cluster, không thay khóa hợp lệ hiện có |
+| `adopt-audit-history.mjs` | Tiếp nhận lịch sử chưa ký sau quyết định tin cậy; không tự chứng minh quá khứ |
+| `ops.py` | Điều khiển Compose, backup/restore/retention |
+| `nightly.py`, `nightly.sh` | Cửa sổ backup định kỳ khi được cấu hình |
+| `schedule-backup.ps1` | Đăng ký lịch Windows khi được gọi có chủ đích |
+| `medical.ps1`, `medical.sh` | Entry tiện ích vận hành |
+| `init-audit-cluster.mjs` | Khởi tạo schema/role cụm Cassandra tùy chọn |
+| `reset-demo.mjs` | Reset môi trường demo dùng tên riêng; không dùng để sửa lỗi ứng dụng thường |
+| `test-*.mjs` | Kiểm thử chuyên biệt; đọc điều kiện để không chạy lên DB đang dùng |
 
 ## 5. Cấu hình môi trường
 
 ### 5.1. Lấy code
 
 ```powershell
-git clone https://github.com/Shin201005/medical-ledger.git
+git clone URL_REPOSITORY_THAT medical-ledger
 cd medical-ledger
 ```
 
-
+Thay URL mẫu bằng repository nhóm. Chọn đúng branch/commit được bàn giao. Clone không tải database, tài khoản, khóa AES, model OCR hoặc volume từ máy thành viên khác.
 
 ### 5.2. Tạo file cấu hình
 
@@ -251,6 +699,12 @@ Nếu chưa có Pinata, chọn `STORAGE_PROVIDER=local`, giữ `IPFS_API=http://
 - Đủ RAM/dung lượng cho Cassandra, PyTorch/model và image; không có một mức RAM cố định bảo đảm mọi máy.
 - Internet để tải/build và truy cập Sepolia/Pinata.
 - Chrome/MetaMask khi ký blockchain. Docker Desktop có thể dùng WSL 2, nhưng không cần tự cài toàn bộ dịch vụ vào Ubuntu.
+
+### Dung lượng và RAM
+
+Máy demo của người vận hành đã ghi nhận khoảng **30GB** để chạy đầy đủ. Con số phụ thuộc cách đo (`docker system df` có thể khác dung lượng VHDX), phiên bản package, cache và dữ liệu. Đây không phải kích thước mã nguồn.
+
+Để cài/build trên máy mới nên dự trù **45–60GB dung lượng trống ở ổ lưu Docker**, gồm khoảng trống build/cập nhật và dữ liệu; đây là dự phòng, không nói ứng dụng chắc chắn chiếm60GB. Không Docker cũng có thể cần hàng chục GB do Node/Python/model/DB; nên chuẩn bị35–40GB trống, WSL khoảng45–50GB tùy bản cài. Backup tính riêng. RAM vật lý16GB là mức khuyến nghị cho demo đủ dịch vụ một node; máy8GB có thể thiếu/chậm. Chưa đo cài sạch mọi cấu hình.
 
 ### 6.1. Khởi động lần đầu
 
@@ -548,6 +1002,36 @@ docker compose up -d --no-deps --force-recreate backend
 
 `restart` không nạp environment mới. Kết thúc đặt ENABLED=false, ENFORCED=true. Chi tiết: `HUONG_DAN_DEMO_PHAN_QUYEN_21.md` nếu có trong bản bàn giao.
 
+### 9.3. Bộ dữ liệu test04/12 — không tự gán ví
+
+Bộ này là script bổ sung, khác seed local Hardhat. Cần có ADMIN active, schema đã migrate, audit key hợp lệ và file `docs/seed-test-data/package-fixtures.json` cùng script.
+
+| Dữ liệu | Số lượng |
+|---|---:|
+| Cơ sở TESTDATA_A / TESTDATA_B | 2 |
+| Tài khoản test | 8 |
+| Sản phẩm (50/cơ sở) | 100 |
+| Ảnh mẫu bao bì (3/cơ sở) | 6 |
+
+Tài khoản: `issuer.a@test.invalid`, `issuer.b@test.invalid`, `manager.a@test.invalid`, `manager.b@test.invalid`, `patient.a@test.invalid`, `patient.b@test.invalid`, `doctor@test.invalid`, `locked@test.invalid`. Tài khoản khóa active=false để thử từ chối đăng nhập. ADMIN dùng tài khoản cũ.
+
+**Tất cả tài khoản mới wallet=NULL và eKYC=UNVERIFIED.** Bạn tự liên kết ví cho ISSUER/MANAGER/HOLDER/bác sĩ qua giao diện. Không có địa chỉ ví mẫu tự điền. Không tự duyệt định danh, phát hành hồ sơ, whitelist/scope hoặc tạo txHash giả.
+
+```powershell
+docker compose up -d --build backend
+# Chỉ xem kế hoạch:
+docker compose exec -T backend node scripts/seed-test-data.mjs
+# Thêm dữ liệu:
+docker compose exec -T backend node scripts/seed-test-data.mjs --apply
+# Lấy ngay báo cáo/mật khẩu/UUID trước khi recreate container:
+New-Item -ItemType Directory -Force -Path demo-output
+docker compose cp backend:/tmp/medical-ledger-seed-output/. ./demo-output/
+```
+
+Mở JSON `seed-test-data-...` mới nhất, state=committed. `newAccountPassword` chỉ dùng cho dòng created=true. Chạy lại giữ nguyên mật khẩu/ví/eKYC/sản phẩm đã có, không reset thay đổi hoặc phục hồi soft-delete. Báo cáo nằm ở thư mục tạm container, không phải volume, nên chép ra host ngay. Giữ kín, ignore `demo-output/`, không đưa lên Git.
+
+PDF/CSV/ảnh giả trong `docs/seed-test-data/input` và `assets`. Ảnh bao bì là tổng hợp dùng học tập, giá/số lượng giả. Ảnh/thẻ không bảo đảm tự được duyệt eKYC. Xem `docs/seed-test-data/HUONG_DAN.md` để làm theo thứ tự từng luồng. Nếu thiếu các file trên Git, lấy đủ bộ seed04/12 rồi build backend; không chạy lệnh vào container cũ chưa có script.
+
 ## 10. Kiểm thử
 
 Cài dependency Node bằng `npm ci` trước khi chạy trên host. Windows dùng npm.cmd để tránh PowerShell chặn npm.ps1.
@@ -640,7 +1124,7 @@ Nightly entry có `scripts/nightly.py`, `scripts/nightly.sh`, và công cụ l�
 | Lỗi/hiện tượng | Kiểm tra |
 |---|---|
 | Không có .env sau clone | Tạo từ mẫu, điền đủ biến; đây là chủ ý giữ bí mật khỏi Git |
-| Dịch vụ tạm thời không khả dụng | `docker compose ps -a` và logs backend/migrate; healthy liveness không kiểm tra hết dependency |
+| Dịch vụ tạm thời không khả dụng khi đăng nhập | Chạy `docker compose ps -a` và `docker compose logs --tail=100 backend postgres migrate`; kiểm tra DB/schema/audit key và HTTP Response, chưa kết luận sai mật khẩu. Healthy liveness không kiểm tra hết dependency |
 | Migrate Exited (0) | Bình thường; exit khác 0 cần xử lý |
 | ADMIN retained; password unchanged | Admin cũ được giữ, không phải đã reset mật khẩu |
 | Không có tên bệnh nhân | Chỉ HOLDER APPROVED được chọn; chưa có ví có thể hiện tên nhưng bị chặn khi phát hành |

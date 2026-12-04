@@ -18,7 +18,6 @@ def label_image():
     cv2.putText(image,'DEMO LABEL',(12,110),cv2.FONT_HERSHEY_SIMPLEX,.7,(50,80,120),2)
     return image
 
-
 def pixels(step):
     assert step['image'].startswith('data:image/png;base64,')
     raw=base64.b64decode(step['image'].split(',',1)[1],validate=True)
@@ -27,67 +26,13 @@ def pixels(step):
     assert image.shape[:2]==(step['height'],step['width'])
     return image
 
-
-@pytest.mark.parametrize('item',catalog(),ids=lambda item:item['id'])
-def test_all_fifteen_generate_ordered_real_images(item):
-    image=label_image();before=image.copy();result=process_image(image,item['id'])
-    assert np.array_equal(image,before)  # Caller input is not mutated.
-    assert len(result['steps'])>=3
-    for number,step in enumerate(result['steps'],1):
-        assert step['number']==number
-        assert all(0<parent<number for parent in step['fromSteps'])
-        assert step['explanation'] and step['operation']
-        decoded=pixels(step)
-        assert max(decoded.shape[:2])<=640
-
-
-def test_negative_is_inverse_and_brightness_clips_instead_of_wrapping():
-    image=np.full((40,40,3),240,np.uint8)
-    bright=process_image(image,'brightness')
-    assert np.all(pixels(bright['steps'][-1])==255)
-    inverse=process_image(image,'negative')
-    assert np.all(pixels(inverse['steps'][1]).astype(int)+pixels(inverse['steps'][-1]).astype(int)==255)
-
-
-def test_constant_image_has_no_sobel_or_canny_edges():
-    result=process_image(np.full((60,80,3),128,np.uint8),'edges')
-    for step in result['steps'][3:]:assert np.count_nonzero(pixels(step))==0
-
-
-def test_restoration_has_known_reference_and_improves_simulated_psnr():
-    result=process_image(label_image(),'restore')
-    noisy,restored=result['steps'][2:4]
-    assert restored['metrics']['PSNR dB']>noisy['metrics']['PSNR dB']
-    assert noisy['parameters']['seed']==42
-
-
-def test_morphology_open_and_close_use_separate_intermediate_branches():
-    result=process_image(label_image(),'morphology');steps=result['steps']
-    assert steps[6]['fromSteps']==[5]
-    assert steps[7]['fromSteps']==[6]
-    opened=pixels(steps[6]);closed=pixels(steps[7]);foreground=pixels(steps[3])
-    assert np.count_nonzero(opened)<=np.count_nonzero(foreground)
-    assert np.count_nonzero(closed)>=np.count_nonzero(foreground)
-
-
-def test_large_input_is_bounded_and_invalid_reference_rejected():
-    result=process_image(np.zeros((900,1200,3),np.uint8),'grayscale')
-    assert result['input']['resized'] is True
-    assert result['input']['width']==640
-    with pytest.raises(ValueError):process_image(label_image(),'no-such-mechanism')
-    with pytest.raises(ValueError):process_image(label_image(),'median',label_image())
-    with pytest.raises(ValueError):process_image(np.zeros((8,8,3),np.uint8),'median')
-
-
 def portrait():
     return cv2.imread(str(Path(__file__).resolve().parents[2]/'docs/image-lab/samples/chan-dung-gia-lap.png'))
-
 
 def test_real_haar_finds_face_in_synthetic_portrait():
     result=process_image(portrait(),'face')
     assert result['summary']['faceDetected'] is True
-    assert pixels(result['steps'][-1]).shape==(160,160,3)
-
+    assert pixels(result['steps'][7]).shape==(160,160,3)
 
 def test_face_comparison_shows_features_and_distance_but_has_no_identity_write(monkeypatch):
     calls=[]
@@ -100,45 +45,103 @@ def test_face_comparison_shows_features_and_distance_but_has_no_identity_write(m
     result=process_image(portrait(),'face',portrait())
     assert result['summary']['comparisonPerformed'] is True
     assert result['summary']['distance']==round(np.sqrt(128)*.01,4)
-    assert len(result['steps'])==14
+    assert len(result['steps'])==12
     assert result['summary']['similar'] is True
-    assert result['steps'][-1]['metrics']['distance']==result['summary']['distance']
+    assert result['steps'][10]['metrics']['distance']==result['summary']['distance']
     assert all('known_face_locations' in call for call in calls)
     assert 'không cập nhật trạng thái eKYC' in result['notice']
 
 
-def test_api_requires_service_token_and_returns_every_step(monkeypatch):
-    monkeypatch.setenv('AI_SERVICE_TOKEN','lab-test')
-    client=TestClient(app);ok,buffer=cv2.imencode('.png',label_image());assert ok
-    files={'file':('label.png',buffer.tobytes(),'image/png')}
-    assert client.get('/api/image-lab/mechanisms').status_code==401
-    assert client.post('/api/image-lab/process',data={'mechanism':'median'},files=files).status_code==401
-    headers={'x-service-token':'lab-test'}
-    assert len(client.get('/api/image-lab/mechanisms',headers=headers).json())==15
-    response=client.post('/api/image-lab/process',headers=headers,data={'mechanism':'median'},files=files)
-    assert response.status_code==200
-    assert len(response.json()['steps'])==4
-    assert client.post('/api/image-lab/process',headers=headers,data={'mechanism':'bad'},files=files).status_code==422
-    assert client.post('/api/image-lab/process',headers=headers,data={'mechanism':'median'},files={'file':('bad.png',b'bad')}).status_code==422
+def test_catalog_contains_only_mechanism_15_and_removed_mechanisms_rejected():
+    assert [(item['id'], item['number']) for item in catalog()] == [('face', 15)]
+    for old in ['grayscale', 'brightness', 'contrast', 'negative', 'histogram', 'clahe', 'gaussian', 'median', 'bilateral', 'sharpen', 'restore', 'threshold', 'morphology', 'edges']:
+        with pytest.raises(ValueError, match='IMAGE_LAB_MECHANISM_INVALID'):
+            process_image(label_image(), old)
 
 
-def test_edge_thinning_and_hysteresis_keep_connected_weak_pixels_only():
-    from image_lab import suppress_nonmax,link_edges
-    magnitude=np.zeros((9,9),np.float32);magnitude[1:8,3]=50;magnitude[1:8,4]=100;magnitude[1:8,5]=30
-    thin=suppress_nonmax(magnitude,np.ones((9,9),np.float32),np.zeros((9,9),np.float32))
-    assert np.all(thin[1:8,3]==0) and np.all(thin[1:8,4]==100)
-    source=np.zeros((9,9),np.float32);source[1,1]=200;source[1,2:5]=80;source[6,6]=80
-    classified,linked=link_edges(source,50,150)
-    assert classified[1,1]==255 and classified[1,2]==128
-    assert np.all(linked[1,1:5]==255) and linked[6,6]==0
+def test_face_steps_are_images_and_do_not_modify_input():
+    image = portrait()
+    before = image.copy()
+    result = process_image(image, 'face')
+    assert np.array_equal(image, before)
+    assert len(result['steps']) == 12
+    for number, step in enumerate(result['steps'], 1):
+        assert step['number'] == number
+        assert all(0 < parent < number for parent in step['fromSteps'])
+        assert step['operation'] and '\n' not in step['operation']
+        if step['kind'] == 'image':
+            assert max(pixels(step).shape[:2]) <= 640
+        else:
+            assert step['image'] is None and step['images'] == []
 
 
-def test_every_mechanism_can_be_serialized_through_fastapi(monkeypatch):
-    monkeypatch.setenv('AI_SERVICE_TOKEN','lab-test')
-    client=TestClient(app);_,buffer=cv2.imencode('.png',label_image())
-    for mechanism in catalog():
-        response=client.post('/api/image-lab/process',headers={'x-service-token':'lab-test'},
-                             data={'mechanism':mechanism['id']},files={'file':('label.png',buffer.tobytes(),'image/png')})
-        assert response.status_code==200,(mechanism['id'],response.text)
-        assert response.json()['mechanism']['id']==mechanism['id']
-        assert len(response.json()['steps'])>=3
+def test_no_face_and_multiple_faces_do_not_compare(monkeypatch):
+    import face_processing
+    result = process_image(np.zeros((80, 80, 3), np.uint8), 'face')
+    assert result['summary']['faceDetected'] is False
+    assert len(result['steps']) == 12
+    class Multiple:
+        def empty(self): return False
+        def detectMultiScale(self, *args, **kwargs): return np.array([[1, 1, 30, 30], [40, 1, 30, 30]])
+    monkeypatch.setattr(face_processing.cv2, 'CascadeClassifier', lambda *args: Multiple())
+    result = process_image(np.zeros((80, 80, 3), np.uint8), 'face')
+    assert result['summary']['faceDetected'] is False
+    assert result['steps'][4]['details']['Ảnh chính']['Số mặt'] == 2
+
+
+def test_size_limits_and_encoding_validation(monkeypatch):
+    from face_processing import encode_face, compare_vectors
+    with pytest.raises(ValueError): process_image(np.zeros((8, 8, 3), np.uint8), 'face')
+    result = process_image(np.zeros((900, 1200, 3), np.uint8), 'face')
+    assert result['input']['width'] == 640
+    fake = SimpleNamespace(face_landmarks=lambda *a, **k: [], face_encodings=lambda *a, **k: [np.zeros(127)])
+    with pytest.raises(RuntimeError): encode_face(fake, np.zeros((80,80,3),np.uint8), (1,30,30,1))
+    with pytest.raises(RuntimeError): compare_vectors(np.full(128,np.nan), np.zeros(128))
+
+
+def test_api_auth_and_face_only_catalog(monkeypatch):
+    monkeypatch.setenv('AI_SERVICE_TOKEN', 'face-test')
+    client = TestClient(app)
+    headers = {'x-service-token': 'face-test'}
+    assert client.get('/api/image-lab/mechanisms').status_code == 401
+    assert client.get('/api/image-lab/mechanisms', headers=headers).json()[0]['number'] == 15
+    _, buffer = cv2.imencode('.png', portrait())
+    files = {'file': ('portrait.png', buffer.tobytes(), 'image/png')}
+    assert client.post('/api/image-lab/process', data={'mechanism':'face'}, files=files).status_code == 401
+    response = client.post('/api/image-lab/process', headers=headers, data={'mechanism':'face'}, files=files)
+    assert response.status_code == 200
+    assert len(response.json()['steps']) == 12
+    assert client.post('/api/image-lab/process', headers=headers, data={'mechanism':'median'}, files=files).status_code == 422
+    assert client.post('/api/image-lab/process', headers=headers, data={'mechanism':'face'}, files={'file':('bad.png',b'bad','image/png')}).status_code == 422
+
+
+def test_twelve_unique_actions_with_model_coordinates_and_skipped_comparison():
+    result = process_image(portrait(), 'face')
+    steps = result['steps']
+    assert [s['number'] for s in steps] == list(range(1, 13))
+    assert len({s['title'] for s in steps}) == 12
+    for number in [3, 4, 5, 7, 11]:
+        assert steps[number-1]['kind'] == 'information'
+        assert steps[number-1]['images'] == []
+    assert steps[3]['details']['Trạng thái nạp'] == 'Thành công'
+    assert steps[6]['details']['Ảnh chính']['w'] > 0
+    assert all(s['status'] == 'skipped' for s in steps[8:])
+    assert not any('distance' in s['metrics'] for s in steps)
+
+
+def test_two_inputs_group_into_same_twelve_actions_and_distance_separate(monkeypatch):
+    monkeypatch.setitem(sys.modules, 'face_recognition', SimpleNamespace(
+        face_landmarks=lambda *a, **k: [],
+        face_encodings=lambda *a, **k: [np.zeros(128, np.float64)]))
+    result = process_image(portrait(), 'face', portrait())
+    steps = result['steps']
+    assert len(steps) == 12
+    assert all(s['status'] == 'completed' for s in steps)
+    for number in [1, 2, 6, 8, 9, 10]:
+        assert len(steps[number-1]['images']) == 2
+    assert steps[10]['kind'] == 'information'
+    assert steps[10]['metrics'] == {'distance': 0.0}
+    assert steps[11]['metrics'] == {'similar': True}
+    assert 'distance' not in steps[11]['metrics']
+    assert steps[10]['operation'].startswith('distance =')
+    assert steps[11]['operation'] == 'similar = distance < 0.45'

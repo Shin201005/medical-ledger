@@ -8,6 +8,7 @@ type Mechanism = {
   purpose: string;
   application: string;
 };
+type StepImage = { label: string; image: string; width: number; height: number };
 type Step = {
   number: number;
   title: string;
@@ -15,7 +16,11 @@ type Step = {
   operation: string;
   parameters: Record<string, unknown>;
   fromSteps: number[];
-  image: string;
+  image: string | null;
+  images?: StepImage[];
+  kind?: "image" | "information";
+  status?: "completed" | "skipped";
+  details?: Record<string, unknown>;
   width: number;
   height: number;
   metrics: Record<string, string | number | boolean>;
@@ -53,63 +58,26 @@ function Preview({ file, label }: { file: File | null; label: string }) {
   ) : null;
 }
 const parameterLabels: Record<string, string> = {
-  maximumSide: "Cạnh dài tối đa",
-  weightsBGR: "Trọng số B, G, R",
-  channel: "Kênh màu",
-  delta: "Mức tăng sáng",
-  alpha: "Hệ số tương phản",
-  center: "Mức xám trung tâm",
-  bins: "Số mức xám",
-  clipLimit: "Giới hạn tương phản",
-  tileGridSize: "Lưới vùng",
-  kernel: "Cửa sổ / kernel",
-  sigma: "Độ lệch chuẩn Gaussian",
-  diameter: "Đường kính vùng lọc",
-  sigmaColor: "Mức ảnh hưởng chênh độ sáng",
-  sigmaSpace: "Mức ảnh hưởng khoảng cách",
-  amount: "Mức tăng chi tiết",
-  seed: "Hạt giống ngẫu nhiên",
-  probability: "Tỷ lệ nhiễu mô phỏng",
-  thresholdFound: "Ngưỡng Otsu tìm được",
-  blockSize: "Cửa sổ tính ngưỡng",
-  C: "Hằng số trừ ngưỡng",
-  iterations: "Số lần lặp",
-  dx: "Bậc đạo hàm theo x",
-  dy: "Bậc đạo hàm theo y",
-  directions: "Số hướng so sánh",
-  low: "Ngưỡng thấp",
-  high: "Ngưỡng cao",
-  connectivity: "Số lân cận",
-  lowThreshold: "Ngưỡng thấp",
-  highThreshold: "Ngưỡng cao",
-  L2gradient: "Gradient Euclidean",
-  scaleFactor: "Hệ số thu nhỏ khi dò",
-  minNeighbors: "Số lần dò lân cận",
-  minSize: "Kích thước mặt nhỏ nhất",
-  size: "Kích thước chuẩn hóa",
-  dimensions: "Số chiều đặc trưng",
-  threshold: "Ngưỡng đối chiếu",
+  maximumSide: "Cạnh dài tối đa", scaleFactor: "Hệ số thu nhỏ khi dò",
+  minNeighbors: "Số lân cận", minSize: "Kích thước mặt nhỏ nhất",
+  size: "Kích thước chuẩn hóa", dimensions: "Số chiều đặc trưng", threshold: "Ngưỡng đối chiếu",
 };
-function parameterValue(key: string, value: unknown) {
-  if (key === "weightsBGR" && Array.isArray(value))
-    return `B: ${value[0]}; G: ${value[1]}; R: ${value[2]}`;
-  if (key === "probability" && typeof value === "number")
-    return `${value * 100}%`;
+function parameterValue(_key: string, value: unknown) {
   return Array.isArray(value) ? value.join(" × ") : metricValue(value);
 }
 const metricValue = (value: unknown) =>
   typeof value === "boolean" ? (value ? "Có" : "Không") : String(value);
 export function ImageLab() {
-  const [mechanisms, setMechanisms] = useState<Mechanism[]>([]),
-    [mechanism, setMechanism] = useState("grayscale");
+  const [mechanisms, setMechanisms] = useState<Mechanism[]>([]);
+  const mechanism = "face";
   const [file, setFile] = useState<File | null>(null),
     [reference, setReference] = useState<File | null>(null),
     [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [mode, setMode] = useState<"all" | "single">("all"),
+    [mode, setMode] = useState<"all" | "single">("single"),
     [index, setIndex] = useState(0),
-    [showCode, setShowCode] = useState(false);
+    [showCode, setShowCode] = useState(true);
   const requestId = useRef(0),
     mounted = useRef(true),
     resultRef = useRef<HTMLDivElement>(null);
@@ -182,13 +150,6 @@ export function ImageLab() {
       if (mounted.current && id === requestId.current) setBusy(false);
     }
   }
-  function switchMechanism(value: string) {
-    setMechanism(value);
-    setResult(null);
-    setIndex(0);
-    setError("");
-    if (value !== "face") setReference(null);
-  }
   const shown = result
     ? mode === "all"
       ? result.steps
@@ -199,19 +160,19 @@ export function ImageLab() {
       <div className="lab-heading">
         <div>
           <span className="eyebrow">NHẬP MÔN XỬ LÝ ẢNH</span>
-          <h1>Thực hành xử lý ảnh</h1>
+          <h1>Phát hiện và đối chiếu khuôn mặt</h1>
           <p>
-            15 cơ chế cơ bản cho nhãn thuốc/vật tư và khuôn mặt. Mỗi bước có ảnh
-            thật sau xử lý, giải thích và tham số.
+            Cơ chế 15: mỗi bước có ảnh, một dòng lệnh và giải thích.
+            Đủ 12 thẻ thao tác; một thẻ có thể chứa kết quả của cả hai ảnh.
           </p>
         </div>
         <span className="badge">Không tốn ETH</span>
       </div>
       <ErrorBox error={error} />
-      <Card title="1. Chọn cơ chế và ảnh thử">
+      <Card title="1. Chọn ảnh khuôn mặt">
         {!mechanisms.length && (
           <button disabled={busy} onClick={loadCatalog}>
-            Tải lại danh sách cơ chế
+            Kiểm tra kết nối xử lý khuôn mặt
           </button>
         )}
         <form
@@ -220,21 +181,6 @@ export function ImageLab() {
             process();
           }}
         >
-          <label className="field">
-            Cơ chế xử lý
-            <select
-              aria-label="Cơ chế xử lý"
-              disabled={busy || !mechanisms.length}
-              value={mechanism}
-              onChange={(e) => switchMechanism(e.target.value)}
-            >
-              {mechanisms.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {String(item.number).padStart(2, "0")}. {item.title}
-                </option>
-              ))}
-            </select>
-          </label>
           {selected && (
             <div className="lab-purpose">
               <strong>{selected.purpose}</strong>
@@ -289,29 +235,12 @@ export function ImageLab() {
             chọn.
           </p>
         </form>
-        <details className="lab-catalog">
-          <summary>Danh sách 15 cơ chế và mục đích</summary>
-          <ol>
-            {mechanisms.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={busy}
-                  onClick={() => switchMechanism(item.id)}
-                >
-                  {item.title}
-                </button>
-                <span>{item.purpose}</span>
-              </li>
-            ))}
-          </ol>
-        </details>
+
       </Card>
       {busy && (
         <p role="status" className="notice">
           Đang xử lý ảnh. Không bấm gửi lại; nhận diện khuôn mặt có thể chậm hơn
-          các bộ lọc cơ bản.
+          phát hiện mặt một ảnh.
         </p>
       )}
       {result && (
@@ -319,7 +248,7 @@ export function ImageLab() {
           <Card title={`2. Kết quả — ${result.mechanism.title}`}>
             <p>{result.mechanism.purpose}</p>
             <p role="status">
-              Đã tạo {result.steps.length} ảnh cho các bước xử lý. Ảnh đầu vào:{" "}
+              Có {result.steps.length} thao tác riêng (ảnh hoặc thông tin). Ảnh đầu vào:{" "}
               {result.input.originalWidth} × {result.input.originalHeight}; ảnh
               thực hành: {result.input.width} × {result.input.height} pixel.
             </p>
@@ -360,9 +289,10 @@ export function ImageLab() {
               </button>
             </div>
             <p className="muted">
-              “Từ bước …” chỉ nguồn ảnh của phép biến đổi. Các nhánh như
-              Otsu/thích nghi hoặc co/giãn dùng cùng ảnh đầu vào, không phải
-              luôn chạy nối tiếp nhau.
+              Thẻ 01–12 khớp số trong code. Bước model/tọa độ/khoảng cách hiển thị thông tin,
+              không tạo ảnh giả. “Chưa thực hiện” nghĩa là chưa đủ đầu vào. Hai ảnh được phát hiện mặt riêng
+              trước khi so sánh vector. Code thuật toán: ai_medical_service/face_processing.py.
+              Hàm đóng gói ảnh demo: image_lab.py và image_steps.py.
             </p>
             {mode === "single" && (
               <div className="lab-controls">
@@ -396,7 +326,9 @@ export function ImageLab() {
             )}
           </Card>
           <div className="lab-step-grid">
-            {shown.map((step) => (
+            {shown.map((step) => {
+              const pictures = step.images ?? (step.image ? [{label: "Ảnh kết quả", image: step.image, width: step.width, height: step.height}] : []);
+              return (
               <article className="card lab-step" key={step.number}>
                 <div className="lab-step-title">
                   <span className="lab-step-number">{step.number}</span>
@@ -407,18 +339,26 @@ export function ImageLab() {
                     ? `Từ bước ${step.fromSteps.join(", ")}`
                     : "Ảnh đầu vào độc lập"}
                 </small>
-                {/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(step.image) ? (
-                  <figure>
-                    <img
-                      src={step.image}
-                      alt={`Bước ${step.number}: ${step.title}`}
-                    />
-                    <figcaption>
-                      {step.width} × {step.height} pixel
-                    </figcaption>
+                <p className="badge">{step.status === "skipped" ? "Chưa thực hiện" : step.kind === "information" ? "Thông tin / dữ liệu" : "Ảnh kết quả"}</p>
+                {pictures.map((picture, pictureIndex) => (
+                  <figure key={pictureIndex}>
+                    <figcaption>{picture.label}</figcaption>
+                    {/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(picture.image) ? (
+                      <img src={picture.image} alt={`Bước ${step.number}: ${picture.label}`} />
+                    ) : <p role="alert">Ảnh trung gian không hợp lệ.</p>}
+                    <figcaption>{picture.width} × {picture.height} pixel</figcaption>
+                    <a className="lab-download" href={picture.image}
+                      download={`face-buoc-${String(step.number).padStart(2, "0")}${pictures.length > 1 ? `-anh-${pictureIndex + 1}` : ""}.png`}>
+                      Tải ảnh bước {step.number}{pictures.length > 1 ? ` — ${picture.label}` : ""}
+                    </a>
                   </figure>
-                ) : (
-                  <p role="alert">Ảnh trung gian không hợp lệ.</p>
+                ))}
+                {step.details && Object.keys(step.details).length > 0 && (
+                  <dl className="lab-parameters">
+                    {Object.entries(step.details).map(([label, value]) => (
+                      <div key={label}><dt>{label}</dt><dd style={{overflowWrap:"anywhere",whiteSpace:"pre-wrap"}}>{typeof value === "object" ? JSON.stringify(value, null, 2) : metricValue(value)}</dd></div>
+                    ))}
+                  </dl>
                 )}
                 <p>{step.explanation}</p>
                 {Object.keys(step.parameters).length > 0 && (
@@ -448,15 +388,10 @@ export function ImageLab() {
                     <code>{step.operation}</code>
                   </pre>
                 )}
-                <a
-                  className="lab-download"
-                  href={step.image}
-                  download={`${result.mechanism.id}-buoc-${String(step.number).padStart(2, "0")}.png`}
-                >
-                  Tải ảnh bước {step.number}
-                </a>
+
               </article>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
