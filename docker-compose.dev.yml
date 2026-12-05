@@ -1,0 +1,45 @@
+# Explicit development override. Same project and database/model volumes as normal Compose.
+# Start: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+services:
+  backend:
+    init: true
+    command: ["node", "--watch", "--watch-preserve-output", "backend/src/server.js"]
+    volumes:
+      - ./backend/src:/app/backend/src:ro
+      - ./scripts:/app/scripts:ro
+      - ./docs:/app/docs:ro
+  worker:
+    init: true
+    command: ["node", "--watch", "--watch-preserve-output", "backend/src/jobs/worker.js"]
+    volumes:
+      - ./backend/src:/app/backend/src:ro
+  ai:
+    init: true
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app", "--no-access-log"]
+    volumes:
+      - ./ai_medical_service:/app:ro
+  frontend:
+    image: ${COMPOSE_PROJECT_NAME:-medical-ledger}-frontend-dev
+    build:
+      context: .
+      dockerfile: docker/frontend.dev.Dockerfile
+    init: true
+    working_dir: /app
+    environment:
+      API_PROXY_TARGET: http://backend:3000
+      DEV_USE_POLLING: "true"
+      VITE_CACHE_DIR: /tmp/medical-vite-cache
+    command: ["npm", "run", "dev", "-w", "frontend", "--", "--port", "5173", "--strictPort"]
+    ports: !override ["127.0.0.1:5173:5173"]
+    volumes:
+      - ./frontend:/app/frontend:ro
+      - frontend_dev_modules:/app/frontend/node_modules
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 15
+volumes:
+  frontend_dev_modules:

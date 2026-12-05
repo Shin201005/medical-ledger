@@ -387,6 +387,7 @@ medical-ledger/
 ├── docker/
 │   ├── ai.Dockerfile
 │   ├── cassandra-start.sh
+│   ├── frontend.dev.Dockerfile
 │   ├── frontend.Dockerfile
 │   ├── nginx.conf
 │   └── node.Dockerfile
@@ -465,6 +466,7 @@ medical-ledger/
 ├── README.md
 ├── docker-compose.audit-cluster.yml
 ├── docker-compose.local.yml
+├── docker-compose.dev.yml
 ├── docker-compose.yml
 ├── package-lock.json
 ├── package.json
@@ -911,6 +913,17 @@ Linux/macOS bỏ `.cmd`. Mở http://localhost:5173. `npm run dev` ở gốc ch�
 Quy trình cài hoàn toàn không Docker trên máy sạch chưa được nghiệm thu đầy đủ cho mọi OS; đặc biệt cần kiểm tra dlib/model, Cassandra và cấu hình mạng thực tế.
 
 ## 8. Phát triển kết hợp Docker và npm
+
+### Development override: sửa source không build liên tục
+
+Dùng `docker-compose.dev.yml` và Docker Compose >=2.24.4. Giữ nguyên project name/volume; frontend chạy Vite5173, backend/worker Node watch, Python Uvicorn reload. Sau khi đã có môi trường chạy bình thường:
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.dev.yml build frontend
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --force-recreate backend worker ai frontend
+```
+
+Lưu code để tự cập nhật. `.env` cần recreate, dependency cần rebuild; Node watch có thể không nhận event bind trên một số máy Windows nên dùng restart backend/worker khi cần, không phải build. `.dockerignore` không điều khiển nội dung bind mount. Xem `docs/dev-docker/HUONG_DAN.md` để chuyển về image demo, dọn cache và biết phạm vi đã kiểm tra. Đây là cấu hình phát triển local, không dùng hot reload làm triển khai production.
 
 ### Chỉ chạy frontend ngoài Docker
 

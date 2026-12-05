@@ -11,3 +11,21 @@ docs/source
 
 .env.*
 deployment-sepolia*.json
+
+# Local artifacts, backups, models and seed password reports do not belong in images.
+**/.git
+**/.venv
+**/venv
+**/.pytest_cache
+**/.models
+**/ocr_models
+**/*.pyc
+**/*.pyo
+**/*.tsbuildinfo
+**/*.log
+**/*.zip
+**/test-results
+**/playwright-report
+demo-input
+demo-output
+# Keep Python requirements, runtime API spec and seed fixture files.
