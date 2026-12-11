@@ -1,6 +1,6 @@
 """Cơ chế 15: thuật toán để vừa đọc code vừa đối chiếu ảnh demo.
 
-Mỗi thao tác chính nằm trên một dòng. Không có DB/API/HTML trong file này.
+17 thao tác có chú thích; các phép xử lý chính nằm trên từng dòng. Không có DB/API/HTML trong file này.
 Haar tìm vị trí; face_recognition dùng model có sẵn để đối chiếu, không huấn luyện.
 """
 from pathlib import Path
@@ -27,26 +27,48 @@ def draw_boxes(image, faces):
 
 
 def detect_face(image):
-    """Các dòng 01–08 tương ứng ảnh gốc, xám, cân bằng, khung và vùng cắt."""
-    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)  # 01. Ảnh xám
-    equal = cv2.equalizeHist(gray)  # 02. Cân bằng sáng
-    model_path = Path(cv2.data.haarcascades) / 'haarcascade_frontalface_default.xml'  # 03. Model Haar sẵn có
-    cascade = cv2.CascadeClassifier(str(model_path))  # 04. Nạp bộ dò
+    """Bước01–13: tiền xử lý, so sánh hai nhánh tương phản và phát hiện mặt."""
+    # 01. Chuyển ảnh màu sang ảnh xám.
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    # 02. Gamma: sáng hơn nếu ảnh tối, tối hơn nếu quá sáng; ảnh vừa sáng giữ gamma=1.
+    gamma = 0.8 if gray.mean() < 90 else 1.2 if gray.mean() > 180 else 1.0
+    corrected = np.clip(255 * (gray.astype(np.float32) / 255) ** gamma, 0, 255).astype(np.uint8)
+    # 03. Giảm nhiễu nhẹ, cố giữ biên bằng bilateral.
+    smooth = cv2.bilateralFilter(corrected, 5, 25, 25)
+    # 04. Tính histogram để quan sát, không thay đổi ảnh.
+    histogram = cv2.calcHist([smooth], [0], None, [256], [0, 256])
+    # 05. Nhánh so sánh: cân bằng histogram toàn cục trên ảnh mượt.
+    equal = cv2.equalizeHist(smooth)
+    # 06. Nhánh dùng tiếp: CLAHE cũng lấy ảnh mượt, KHÔNG lấy ảnh equal.
+    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(smooth)
+    # 07. Làm nét nhẹ: gốc +0.3*(gốc - Gaussian), có thể làm rõ cả nhiễu.
+    enhanced = cv2.addWeighted(clahe, 1.3, cv2.GaussianBlur(clahe, (0, 0), 1.0), -0.3, 0)
+    # 08. Lấy đường dẫn model Haar có sẵn.
+    model_path = Path(cv2.data.haarcascades) / 'haarcascade_frontalface_default.xml'
+    # 09. Nạp bộ phát hiện, không huấn luyện mới.
+    cascade = cv2.CascadeClassifier(str(model_path))
     if cascade.empty():
         raise RuntimeError('IMAGE_LAB_FACE_UNAVAILABLE')
-    faces = cascade.detectMultiScale(equal, scaleFactor=1.1, minNeighbors=5, minSize=(30, 30))  # 05. Tìm mặt
-    marked = draw_boxes(image, faces)  # 06. Vẽ khung
+    # 10. Tìm khung mặt trên nhánh CLAHE đã làm nét nhẹ.
+    faces = cascade.detectMultiScale(enhanced, scaleFactor=1.1, minNeighbors=5, minSize=(30, 30))
+    # 11. Vẽ khung trên ảnh màu gốc để quan sát vị trí.
+    marked = draw_boxes(image, faces)
+    output = {'gray': gray, 'gamma': gamma, 'corrected': corrected, 'smooth': smooth, 'histogram': histogram, 'equal': equal, 'clahe': clahe, 'enhanced': enhanced, 'faces': faces, 'marked': marked, 'location': None}
     if len(faces) != 1:
-        return {'gray': gray, 'equal': equal, 'faces': faces, 'marked': marked, 'location': None}
-    x, y, w, h = [int(value) for value in faces[0]]  # 07. Lấy tọa độ khi đúng một mặt
-    crop = normalize_face(image[y:y+h, x:x+w])  # 08. Cắt và chuẩn hóa để hiển thị
-    return {'gray': gray, 'equal': equal, 'faces': faces, 'marked': marked, 'crop': crop, 'location': (y, x+w, y+h, x)}
+        return output
+    # 12. Chỉ lấy tọa độ khi đúng một mặt.
+    x, y, w, h = [int(value) for value in faces[0]]
+    # 13. Cắt và chuẩn hóa vùng màu gốc để hiển thị.
+    crop = normalize_face(image[y:y+h, x:x+w])
+    return {**output, 'crop': crop, 'location': (y, x+w, y+h, x)}
 
 
 def encode_face(recognition, rgb, location):
     """Một ảnh, một vùng mặt → landmarks và vector 128 chiều từ model sẵn có."""
-    landmarks = recognition.face_landmarks(rgb, [location], model='small')  # 09. Mốc mặt
-    encodings = recognition.face_encodings(rgb, known_face_locations=[location], model='small')  # 10. Vector
+    # 14. Tìm các mốc mắt, mũi trên ảnh RGB gốc.
+    landmarks = recognition.face_landmarks(rgb, [location], model='small')
+    # 15. Trích vector đặc trưng 128 chiều bằng model có sẵn.
+    encodings = recognition.face_encodings(rgb, known_face_locations=[location], model='small')
     if len(encodings) != 1 or len(encodings[0]) != 128 or not np.isfinite(encodings[0]).all():
         raise RuntimeError('IMAGE_LAB_FACE_MODEL_UNAVAILABLE')
     return landmarks, encodings[0]
@@ -54,8 +76,10 @@ def encode_face(recognition, rgb, location):
 
 def compare_vectors(first, second):
     """Khoảng cách nhỏ gợi ý tương đồng; không phải phần trăm hay kết luận định danh."""
-    distance = float(np.linalg.norm(first - second))  # 11. Khoảng cách Euclidean
+    # 16. Tính khoảng cách Euclidean giữa hai vector.
+    distance = float(np.linalg.norm(first - second))
     if not np.isfinite(distance):
         raise RuntimeError('IMAGE_LAB_FACE_MODEL_UNAVAILABLE')
-    similar = distance < 0.45  # 12. Ngưỡng nghiên cứu, không có liveness
+    # 17. So với ngưỡng nghiên cứu 0.45; không có liveness.
+    similar = distance < 0.45
     return distance, similar

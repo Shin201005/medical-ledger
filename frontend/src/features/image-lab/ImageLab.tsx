@@ -163,7 +163,7 @@ export function ImageLab() {
           <h1>Phát hiện và đối chiếu khuôn mặt</h1>
           <p>
             Cơ chế 15: mỗi bước có ảnh, một dòng lệnh và giải thích.
-            Đủ 12 thẻ thao tác; một thẻ có thể chứa kết quả của cả hai ảnh.
+            Đủ 17 thẻ thao tác; một thẻ có thể chứa kết quả của cả hai ảnh.
           </p>
         </div>
         <span className="badge">Không tốn ETH</span>
@@ -220,7 +220,7 @@ export function ImageLab() {
           </div>
           {mechanism === "face" && (
             <p className="muted">
-              Một ảnh: phát hiện, khoanh và cắt mặt. Hai ảnh: thêm mốc khuôn
+              Một ảnh: Gamma, giảm nhiễu, histogram, CLAHE, làm nét nhẹ, phát hiện và cắt mặt. Hai ảnh: thêm mốc khuôn
               mặt, biểu đồ đặc trưng 128 chiều và khoảng cách. Chọn ảnh một
               người nhìn thẳng; phần này không cập nhật eKYC.
             </p>
@@ -289,7 +289,7 @@ export function ImageLab() {
               </button>
             </div>
             <p className="muted">
-              Thẻ 01–12 khớp số trong code. Bước model/tọa độ/khoảng cách hiển thị thông tin,
+              Thẻ 01–17 khớp số trong code. Bước model/tọa độ/khoảng cách hiển thị thông tin,
               không tạo ảnh giả. “Chưa thực hiện” nghĩa là chưa đủ đầu vào. Hai ảnh được phát hiện mặt riêng
               trước khi so sánh vector. Code thuật toán: ai_medical_service/face_processing.py.
               Hàm đóng gói ảnh demo: image_lab.py và image_steps.py.

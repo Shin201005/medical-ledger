@@ -622,11 +622,14 @@ footer {
   margin: 1rem 0;
 }
 .lab-controls label {
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   align-items: center;
   gap: 0.6rem;
 }
 .lab-controls select {
+  min-width: 0;
   max-width: 100%;
 }
 .lab-checkbox input {

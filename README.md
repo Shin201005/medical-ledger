@@ -60,7 +60,7 @@ Module thuốc/vật tư có mã sản phẩm, tên, số lượng, đơn vị, 
 ### Xử lý ảnh và kịch bản
 
 - Phòng thực hành tập trung cơ chế 15: phát hiện và đối chiếu khuôn mặt. 14 cơ chế độc lập cũ đã bỏ khỏi trang/API thực hành; các phép lọc còn cần cho OCR, X-quang và tìm sản phẩm vẫn được giữ tại module tương ứng.
-- Trang khuôn mặt hiển thị đúng 12 thao tác không tính trùng, ảnh/dữ liệu/model/tọa độ tách thẻ; khoảng cách ở bước 11, kết luận ngưỡng ở bước 12. Hai ảnh được ghép theo cùng thao tác. Bước chưa đủ dữ liệu ghi Chưa thực hiện; không tạo ảnh giả cho thao tác thông tin.
+- Trang khuôn mặt hiển thị đúng 17 thao tác không tính trùng, ảnh/dữ liệu/model/tọa độ tách thẻ; khoảng cách ở bước 16, kết luận ngưỡng ở bước 17. Hai ảnh được ghép theo cùng thao tác. Bước chưa đủ dữ liệu ghi Chưa thực hiện; không tạo ảnh giả cho thao tác thông tin.
 - Xử lý X-quang hỗ trợ quan sát bằng các phép xử lý ảnh; không chẩn đoán bệnh và không tự nối kết quả vào tệp phát hành.
 - Làm sạch CSV và script Python chuẩn bị hồ sơ qua API; kết quả chuẩn bị chưa đồng nghĩa đã ký/phát hành blockchain.
 - Script vận hành backup, khôi phục, retention và tác vụ định kỳ.
@@ -96,7 +96,7 @@ RBAC kiểm tra role; các điều kiện ABAC/ownership kiểm tra cơ sở, ch
 | OCR nhãn/điền form/tìm theo chữ trong ảnh | Không | Có |
 | Tìm bao bì | Không | Có; cần ảnh mẫu/descriptor |
 | eKYC ảnh thẻ và selfie | Gửi/xét không tạo giao dịch | Có; duyệt và liên kết ví là hai việc riêng |
-| Thực hành khuôn mặt12thao tác | Không | Python/OpenCV; đối chiếu cần face_recognition |
+| Thực hành khuôn mặt 17 thao tác | Không | Python/OpenCV; đối chiếu cần face_recognition |
 | Tạo tệp mã hóa/lưu Pinata | Chưa nhất thiết có transaction ở bước upload | Không |
 | Ký phát hành hồ sơ | Ví ISSUER, gas | Không gọi AI để quyết định phát hành |
 | Gán scope, cấp/gỡ whitelist | Ví ADMIN, gas | Không |
@@ -454,7 +454,7 @@ medical-ledger/
 ├── docs/
 │   ├── openapi.json                 # Hợp đồng API, backend đọc khi khởi tạo
 │   ├── seed-test-data/              # Tài khoản/sản phẩm, ảnh/PDF/CSV tổng hợp
-│   ├── face-lab/                    # Hướng dẫn 12 thao tác và kiểm thử
+│   ├── face-lab/                    # Hướng dẫn 17 thao tác và kiểm thử
 │   ├── demo-authorization/          # Lab phân quyền, helper Console
 │   ├── delegated-receipt/           # Đối soát giao dịch ủy quyền
 │   └── ...                         # Kiến trúc, bảo mật, kết quả test và tài liệu lịch sử
@@ -547,8 +547,8 @@ Tất cả đường dẫn dưới nằm trong `backend/src/`.
 | `identity_fields.py` | Chuẩn hóa/trích xuất mã thẻ, họ tên, ngày sinh từ kết quả OCR |
 | `diagnose_identity.py` | Công cụ chẩn đoán thử OCR/field; không tự duyệt tài khoản |
 | `imaging.py` | Decode/kiểm tra ảnh và pipeline hỗ trợ quan sát X-quang |
-| `face_processing.py` | Thuật toán thực hành: phát hiện mặt, mốc, vector và khoảng cách; thao tác01–12 |
-| `image_lab.py` | Tạo đúng12thẻ ảnh/thông tin của trang thực hành; không tự ghi eKYC |
+| `face_processing.py` | Thuật toán thực hành: phát hiện mặt, mốc, vector và khoảng cách; thao tác 01–17 |
+| `image_lab.py` | Tạo đúng 17 thẻ ảnh/thông tin của trang thực hành; không tự ghi eKYC |
 | `image_steps.py` | Helper fit/PNG/metadata còn dùng bởi OCR/tìm bao bì |
 | `product_ocr.py` | OCR nhãn để hỗ trợ điền thông tin sản phẩm |
 | `product_search.py` | Các biến thể tiền xử lý/OCR phục vụ tìm sản phẩm theo chữ trong ảnh |
@@ -575,7 +575,7 @@ Tất cả đường dẫn dưới nằm trong `backend/src/`.
 | `/ekyc` | `features/ekyc/Ekyc.tsx` | HOLDER gửi, ADMIN xem/xét |
 | `/transactions` | `features/blockchain/Transactions.tsx` | Yêu cầu/giao dịch của tài khoản |
 | `/laboratories` | `features/laboratories/Laboratories.tsx` | ISSUER, CSV và X-quang |
-| `/image-lab` | `features/image-lab/ImageLab.tsx` | Các role đã đăng nhập,12thao tác khuôn mặt |
+| `/image-lab` | `features/image-lab/ImageLab.tsx` | Các role đã đăng nhập, 17 thao tác khuôn mặt |
 | `/audit` | `features/audit/Audit.tsx` | ADMIN/MANAGER theo phạm vi |
 | `/verify` | `features/verification/Verify.tsx` | Công khai |
 

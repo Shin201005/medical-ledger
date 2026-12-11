@@ -2729,7 +2729,7 @@
           "Image learning lab"
         ],
         "summary": "Twelve distinct face operations with image or information cards",
-        "description": "Authenticated roles; CSRF required. Each PNG/JPEG input max 5MB. Always 12 numbered operations. Each step has kind image/information, status completed/skipped, images array, details, metrics and one-line operation. The legacy image field is null for information/skipped cards. One input skips comparison stages 9-12; two valid single-face inputs share the same 12 cards. No eKYC or medical-record writes.",
+        "description": "Authenticated roles; CSRF required. Each PNG/JPEG input max 5MB. Always 17 numbered operations. Each step has kind image/information, status completed/skipped, images array, details, metrics and one-line operation. The legacy image field is null for information/skipped cards. One input skips comparison stages 14-17; two valid single-face inputs share the same 17 cards. No eKYC or medical-record writes.",
         "requestBody": {
           "required": true,
           "content": {

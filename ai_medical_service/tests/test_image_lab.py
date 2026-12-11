@@ -32,7 +32,7 @@ def portrait():
 def test_real_haar_finds_face_in_synthetic_portrait():
     result=process_image(portrait(),'face')
     assert result['summary']['faceDetected'] is True
-    assert pixels(result['steps'][7]).shape==(160,160,3)
+    assert pixels(result['steps'][12]).shape==(160,160,3)
 
 def test_face_comparison_shows_features_and_distance_but_has_no_identity_write(monkeypatch):
     calls=[]
@@ -45,9 +45,9 @@ def test_face_comparison_shows_features_and_distance_but_has_no_identity_write(m
     result=process_image(portrait(),'face',portrait())
     assert result['summary']['comparisonPerformed'] is True
     assert result['summary']['distance']==round(np.sqrt(128)*.01,4)
-    assert len(result['steps'])==12
+    assert len(result['steps'])==17
     assert result['summary']['similar'] is True
-    assert result['steps'][10]['metrics']['distance']==result['summary']['distance']
+    assert result['steps'][15]['metrics']['distance']==result['summary']['distance']
     assert all('known_face_locations' in call for call in calls)
     assert 'không cập nhật trạng thái eKYC' in result['notice']
 
@@ -64,7 +64,7 @@ def test_face_steps_are_images_and_do_not_modify_input():
     before = image.copy()
     result = process_image(image, 'face')
     assert np.array_equal(image, before)
-    assert len(result['steps']) == 12
+    assert len(result['steps']) == 17
     for number, step in enumerate(result['steps'], 1):
         assert step['number'] == number
         assert all(0 < parent < number for parent in step['fromSteps'])
@@ -79,14 +79,14 @@ def test_no_face_and_multiple_faces_do_not_compare(monkeypatch):
     import face_processing
     result = process_image(np.zeros((80, 80, 3), np.uint8), 'face')
     assert result['summary']['faceDetected'] is False
-    assert len(result['steps']) == 12
+    assert len(result['steps']) == 17
     class Multiple:
         def empty(self): return False
         def detectMultiScale(self, *args, **kwargs): return np.array([[1, 1, 30, 30], [40, 1, 30, 30]])
     monkeypatch.setattr(face_processing.cv2, 'CascadeClassifier', lambda *args: Multiple())
     result = process_image(np.zeros((80, 80, 3), np.uint8), 'face')
     assert result['summary']['faceDetected'] is False
-    assert result['steps'][4]['details']['Ảnh chính']['Số mặt'] == 2
+    assert result['steps'][9]['details']['Ảnh chính']['Số mặt'] == 2
 
 
 def test_size_limits_and_encoding_validation(monkeypatch):
@@ -110,38 +110,74 @@ def test_api_auth_and_face_only_catalog(monkeypatch):
     assert client.post('/api/image-lab/process', data={'mechanism':'face'}, files=files).status_code == 401
     response = client.post('/api/image-lab/process', headers=headers, data={'mechanism':'face'}, files=files)
     assert response.status_code == 200
-    assert len(response.json()['steps']) == 12
+    assert len(response.json()['steps']) == 17
     assert client.post('/api/image-lab/process', headers=headers, data={'mechanism':'median'}, files=files).status_code == 422
     assert client.post('/api/image-lab/process', headers=headers, data={'mechanism':'face'}, files={'file':('bad.png',b'bad','image/png')}).status_code == 422
 
 
-def test_twelve_unique_actions_with_model_coordinates_and_skipped_comparison():
+def test_seventeen_unique_actions_with_model_coordinates_and_skipped_comparison():
     result = process_image(portrait(), 'face')
     steps = result['steps']
-    assert [s['number'] for s in steps] == list(range(1, 13))
-    assert len({s['title'] for s in steps}) == 12
-    for number in [3, 4, 5, 7, 11]:
+    assert [s['number'] for s in steps] == list(range(1, 18))
+    assert len({s['title'] for s in steps}) == 17
+    for number in [8, 9, 10, 12, 16]:
         assert steps[number-1]['kind'] == 'information'
         assert steps[number-1]['images'] == []
-    assert steps[3]['details']['Trạng thái nạp'] == 'Thành công'
-    assert steps[6]['details']['Ảnh chính']['w'] > 0
-    assert all(s['status'] == 'skipped' for s in steps[8:])
+    assert steps[8]['details']['Trạng thái nạp'] == 'Thành công'
+    assert steps[11]['details']['Ảnh chính']['w'] > 0
+    assert all(s['status'] == 'skipped' for s in steps[13:])
     assert not any('distance' in s['metrics'] for s in steps)
 
 
-def test_two_inputs_group_into_same_twelve_actions_and_distance_separate(monkeypatch):
+def test_two_inputs_group_into_same_seventeen_actions_and_distance_separate(monkeypatch):
     monkeypatch.setitem(sys.modules, 'face_recognition', SimpleNamespace(
         face_landmarks=lambda *a, **k: [],
         face_encodings=lambda *a, **k: [np.zeros(128, np.float64)]))
     result = process_image(portrait(), 'face', portrait())
     steps = result['steps']
-    assert len(steps) == 12
+    assert len(steps) == 17
     assert all(s['status'] == 'completed' for s in steps)
-    for number in [1, 2, 6, 8, 9, 10]:
+    for number in [1, 2, 3, 4, 5, 6, 7, 11, 13, 14, 15]:
         assert len(steps[number-1]['images']) == 2
-    assert steps[10]['kind'] == 'information'
-    assert steps[10]['metrics'] == {'distance': 0.0}
-    assert steps[11]['metrics'] == {'similar': True}
-    assert 'distance' not in steps[11]['metrics']
-    assert steps[10]['operation'].startswith('distance =')
-    assert steps[11]['operation'] == 'similar = distance < 0.45'
+    assert steps[15]['kind'] == 'information'
+    assert steps[15]['metrics'] == {'distance': 0.0}
+    assert steps[16]['metrics'] == {'similar': True}
+    assert 'distance' not in steps[16]['metrics']
+    assert steps[15]['operation'].startswith('distance =')
+    assert steps[16]['operation'] == 'similar = distance < 0.45'
+
+
+@pytest.mark.parametrize('brightness,gamma', [(40, .8), (130, 1.0), (220, 1.2)])
+def test_preprocessing_branches_and_gamma_are_correct(brightness, gamma, monkeypatch):
+    import face_processing
+    seen = []
+    class Detector:
+        def empty(self): return False
+        def detectMultiScale(self, image, **kwargs):
+            seen.append(image.copy())
+            return []
+    monkeypatch.setattr(face_processing.cv2, 'CascadeClassifier', lambda *args: Detector())
+    rng = np.random.default_rng(42)
+    image = np.clip(brightness + rng.integers(-15, 16, (80, 80, 3)), 0, 255).astype(np.uint8)
+    before = image.copy()
+    result = face_processing.detect_face(image)
+    assert result['gamma'] == gamma
+    expected = np.clip(255 * (result['gray'].astype(np.float32) / 255) ** gamma, 0, 255).astype(np.uint8)
+    assert np.array_equal(result['corrected'], expected)
+    assert np.array_equal(result['smooth'], cv2.bilateralFilter(expected, 5, 25, 25))
+    assert result['histogram'].sum() == 80 * 80
+    assert np.array_equal(result['equal'], cv2.equalizeHist(result['smooth']))
+    assert np.array_equal(result['clahe'], cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(result['smooth']))
+    sharp = cv2.addWeighted(result['clahe'], 1.3, cv2.GaussianBlur(result['clahe'], (0, 0), 1.0), -0.3, 0)
+    assert np.array_equal(seen[0], sharp)
+    assert np.array_equal(image, before)
+    if gamma < 1: assert result['corrected'].mean() > result['gray'].mean()
+    if gamma > 1: assert result['corrected'].mean() < result['gray'].mean()
+
+
+def test_histogram_and_contrast_cards_branch_from_same_smoothed_image():
+    steps = process_image(portrait(), 'face')['steps']
+    assert all(steps[index]['fromSteps'] == [3] for index in [3, 4, 5])
+    assert steps[6]['fromSteps'] == [6]
+    assert steps[9]['fromSteps'] == [7, 9]
+    assert pixels(steps[3]).shape == (240, 560, 3)
