@@ -24,7 +24,8 @@
     "test:image-lab": "node scripts/test-image-lab.mjs",
     "test:image-lab:ui": "playwright test --config playwright.image-lab.config.ts",
     "test:product-search:ui": "playwright test --config playwright.product-search.config.ts",
-    "test:packages:ui": "playwright test --config playwright.packages.config.ts"
+    "test:packages:ui": "playwright test --config playwright.packages.config.ts",
+    "test:authorization-lab:ui": "playwright test --config playwright.authorization-lab.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.0",

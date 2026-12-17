@@ -2992,6 +2992,139 @@
           }
         }
       }
+    },
+    "/demo/authorization/business-products": {
+      "get": {
+        "tags": [
+          "Authorization demo"
+        ],
+        "summary": "List existing business products for demo target selection",
+        "description": "Opt-in Lab only. All authenticated actors in enabled Lab can select product metadata across organizations. Reads medical_products directly. Normal /products role checks unchanged.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Real PostgreSQL data; PATCH includes before and product."
+          },
+          "401": {
+            "description": "Login required"
+          },
+          "403": {
+            "description": "CSRF or role/scope denied, no update"
+          },
+          "404": {
+            "description": "Lab disabled or product missing"
+          },
+          "422": {
+            "description": "Invalid/extra input fields"
+          },
+          "503": {
+            "description": "Database/audit failure, transaction rolled back"
+          }
+        }
+      }
+    },
+    "/demo/authorization/business-products/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "Authorization demo"
+        ],
+        "summary": "Read existing real product to verify changes",
+        "responses": {
+          "200": {
+            "description": "Real PostgreSQL data; PATCH includes before and product."
+          },
+          "401": {
+            "description": "Login required"
+          },
+          "403": {
+            "description": "CSRF or role/scope denied, no update"
+          },
+          "404": {
+            "description": "Lab disabled or product missing"
+          },
+          "422": {
+            "description": "Invalid/extra input fields"
+          },
+          "503": {
+            "description": "Database/audit failure, transaction rolled back"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Authorization demo"
+        ],
+        "summary": "Write name/quantity directly to medical_products",
+        "description": "DEMO_AUTHZ_ENABLED required; prohibited in production. ENFORCED=false intentionally skips role/scope only here; true requires ADMIN or ISSUER matching organizationId. Authentication, Origin, CSRF and schema always apply. No reset on reload/restart.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "quantity"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Real PostgreSQL data; PATCH includes before and product."
+          },
+          "401": {
+            "description": "Login required"
+          },
+          "403": {
+            "description": "CSRF or role/scope denied, no update"
+          },
+          "404": {
+            "description": "Lab disabled or product missing"
+          },
+          "422": {
+            "description": "Invalid/extra input fields"
+          },
+          "503": {
+            "description": "Database/audit failure, transaction rolled back"
+          }
+        }
+      }
     }
   }
 }

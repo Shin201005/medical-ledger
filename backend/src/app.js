@@ -1,4 +1,5 @@
-import { createAuthorizationDemo } from "./modules/demo-authorization/routes.js";
+import { createBusinessProductsDemo } from "./modules/demo-authorization/business-products.js";
+import { createAuthorizationDemo, demoConfig } from "./modules/demo-authorization/routes.js";
 import { requestContext } from "./services/request-context.js";
 import { audit as securityAudit } from "./services/audit.js";
 import { AppError } from "./utils/errors.js";
@@ -60,7 +61,9 @@ export function createApp() {
   app.use("/api-docs", swagger.serve, swagger.setup(spec));
   app.get("/api/v1/openapi.json", (req, res) => res.json(spec));
   app.use("/api/v1", authenticate, csrf);
-  app.use("/api/v1/demo/authorization", createAuthorizationDemo());
+  const authzDemoConfig = demoConfig();
+  app.use("/api/v1/demo/authorization/business-products", createBusinessProductsDemo(authzDemoConfig));
+  app.use("/api/v1/demo/authorization", createAuthorizationDemo(authzDemoConfig));
   app.get(
     "/api/v1/system/health",
     roles("ADMIN"),

@@ -810,3 +810,12 @@ footer {
   border: 1px solid #d8e5e3;
   border-radius: 8px;
 }
+
+/* Authorization lab: long URLs/JSON stay inside cards on small screens. */
+.authz-lab { min-width: 0; overflow-wrap: anywhere; }
+.authz-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0; }
+.authz-table { overflow-x: auto; max-width: 100%; }
+.authz-result { min-width: 0; border-top: 1px solid #cddbd7; margin-top: 1rem; padding-top: 1rem; }
+.authz-result pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #eef5f3; padding: 1rem; border-radius: 8px; }
+.authz-lab .field { min-width: 0; max-width: 100%; }
+.authz-lab .field select { min-width: 0; width: 100%; max-width: 100%; }

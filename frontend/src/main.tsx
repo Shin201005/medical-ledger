@@ -25,6 +25,9 @@ import { api } from "./services/api";
 import { Action } from "./components/UI";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { Login } from "./features/auth/Login";
+const AuthorizationLab = React.lazy(() =>
+  import("./features/authorization-lab/AuthorizationLab").then((m) => ({ default: m.AuthorizationLab })),
+);
 const ImageLab = React.lazy(() =>
   import("./features/image-lab/ImageLab").then((m) => ({
     default: m.ImageLab,
@@ -139,6 +142,7 @@ function Layout() {
       : []),
     ["/verify", "Xác minh công khai", ShieldCheck],
   );
+  if (user) links.push(["/authorization-lab", "Demo phân quyền", ShieldCheck]);
   if (user) links.push(["/image-lab", "Thực hành khuôn mặt", FlaskConical]);
   if (user) links.push(["/account/profile", "Thông tin tài khoản", Users]);
   if (user) links.push(["/account/wallet", "Liên kết ví / mạng", ShieldCheck]);
@@ -220,6 +224,7 @@ function App() {
                 <Route path="records/:id" element={<RecordDetail />} />
                 <Route path="transactions" element={<Transactions />} />
                 <Route path="image-lab" element={<ImageLab />} />
+                <Route path="authorization-lab" element={<AuthorizationLab />} />
                 <Route path="account/profile" element={<AccountProfile />} />
                 <Route path="account/password" element={<ChangePassword />} />
                 <Route path="account/wallet" element={<LinkWallet />} />

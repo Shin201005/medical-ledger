@@ -1179,3 +1179,11 @@ git push
 ```
 
 Kiểm tra danh sách staged không có `.env`, private key, backup hoặc model. `.gitignore` không tự loại file bí mật đã từng bị Git theo dõi.
+
+
+
+## Demo RBAC/ABAC trên bảng sản phẩm nghiệp vụ (14/12/2026)
+
+Trang `/authorization-lab` cho chọn sản phẩm thật, sửa tên/số lượng trực tiếp vào `medical_products`. Endpoint `/api/v1/demo/authorization/business-products/:id` chỉ bật khi DEMO_AUTHZ_ENABLED=true. ENFORCED=false cố ý bỏ quyền role/scope ở endpoint này; ENFORCED=true chặn HOLDER và yêu cầu ISSUER cùng cơ sở. JWT, CSRF, Origin và schema luôn giữ. API `/products` thường không đổi quyền.
+
+Thay đổi giữ lại sau F5/restart, kiểm tra được trong Sản phẩm y tế hoặc SQL. Không reset RAM; khôi phục bằng cách nhập lại giá trị cũ với tài khoản có quyền. Không sửa mã/cơ sở/giá/ảnh. Lab bị khóa production, mặc định tắt. Hướng dẫn: `docs/demo-authorization/HUONG_DAN_GIAO_DIEN.md`. Bản giao diện RAM trước đó được thay bằng luồng này. Kiểm thử UI: `npm run test:authorization-lab:ui`.
