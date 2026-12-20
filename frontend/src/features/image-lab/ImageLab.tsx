@@ -75,7 +75,7 @@ export function ImageLab() {
     [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [mode, setMode] = useState<"all" | "single">("single"),
+    [mode, setMode] = useState<"all" | "single">("all"),
     [index, setIndex] = useState(0),
     [showCode, setShowCode] = useState(true);
   const requestId = useRef(0),
@@ -162,8 +162,8 @@ export function ImageLab() {
           <span className="eyebrow">NHẬP MÔN XỬ LÝ ẢNH</span>
           <h1>Phát hiện và đối chiếu khuôn mặt</h1>
           <p>
-            Cơ chế 15: mỗi bước có ảnh, một dòng lệnh và giải thích.
-            Đủ 17 thẻ thao tác; một thẻ có thể chứa kết quả của cả hai ảnh.
+            Mỗi bước có lệnh xử lý cùng ảnh, biểu đồ hoặc thông tin kết quả.
+            Khi chọn hai ảnh, kết quả của cả hai nằm trong cùng một bước.
           </p>
         </div>
         <span className="badge">Không tốn ETH</span>
@@ -220,16 +220,16 @@ export function ImageLab() {
           </div>
           {mechanism === "face" && (
             <p className="muted">
-              Một ảnh: Gamma, giảm nhiễu, histogram, CLAHE, làm nét nhẹ, phát hiện và cắt mặt. Hai ảnh: thêm mốc khuôn
-              mặt, biểu đồ đặc trưng 128 chiều và khoảng cách. Chọn ảnh một
-              người nhìn thẳng; phần này không cập nhật eKYC.
+              Chọn ảnh chụp một người nhìn thẳng. Nếu thêm ảnh đối chiếu và mỗi ảnh
+              có đúng một khuôn mặt, bạn sẽ thấy các mốc mặt và kết quả đối chiếu.
+              Ảnh căn chỉnh xuất hiện khi cả hai ảnh có đủ mốc mắt.
             </p>
           )}
           <button disabled={busy || !file || !mechanisms.length}>
             {busy ? "Đang tạo các ảnh trung gian…" : "Xử lý và xem từng bước"}
           </button>
           <p className="muted">
-            Ảnh xem trước giới hạn cạnh dài 640 pixel để học và so sánh nhanh.
+            Ảnh thực hành có cạnh dài tối đa 640 pixel trước bước phóng to để dò mặt.
             File gốc trên máy không bị sửa; ảnh không được lưu vào DB/IPFS. Các
             ảnh và kết quả hiện trong phiên trình duyệt này, chỉ tải về khi bạn
             chọn.
@@ -248,7 +248,7 @@ export function ImageLab() {
           <Card title={`2. Kết quả — ${result.mechanism.title}`}>
             <p>{result.mechanism.purpose}</p>
             <p role="status">
-              Có {result.steps.length} thao tác riêng (ảnh hoặc thông tin). Ảnh đầu vào:{" "}
+              Có {result.steps.length} bước trong luồng xử lý. Ảnh đầu vào{" "}
               {result.input.originalWidth} × {result.input.originalHeight}; ảnh
               thực hành: {result.input.width} × {result.input.height} pixel.
             </p>
@@ -257,6 +257,24 @@ export function ImageLab() {
                 {warning}
               </p>
             ))}
+            {result.summary.comparisonPerformed === true ? (
+              <dl className="lab-parameters">
+                <div>
+                  <dt>Khoảng cách Euclidean</dt>
+                  <dd>{metricValue(result.summary.distance)}</dd>
+                </div>
+                <div>
+                  <dt>Ngưỡng đối chiếu</dt>
+                  <dd>{metricValue(result.summary.threshold)}</dd>
+                </div>
+                <div>
+                  <dt>Gợi ý tương đồng</dt>
+                  <dd>{metricValue(result.summary.similar)}</dd>
+                </div>
+              </dl>
+            ) : result.summary.referenceProvided === true ? (
+              <p className="muted">Cần đúng một khuôn mặt trong mỗi ảnh để đối chiếu.</p>
+            ) : null}
             <p className="muted">{result.notice}</p>
             <div className="lab-controls">
               <label>
@@ -288,12 +306,6 @@ export function ImageLab() {
                 Xóa kết quả trên màn hình
               </button>
             </div>
-            <p className="muted">
-              Thẻ 01–17 khớp số trong code. Bước model/tọa độ/khoảng cách hiển thị thông tin,
-              không tạo ảnh giả. “Chưa thực hiện” nghĩa là chưa đủ đầu vào. Hai ảnh được phát hiện mặt riêng
-              trước khi so sánh vector. Code thuật toán: ai_medical_service/face_processing.py.
-              Hàm đóng gói ảnh demo: image_lab.py và image_steps.py.
-            </p>
             {mode === "single" && (
               <div className="lab-controls">
                 <button
@@ -340,6 +352,12 @@ export function ImageLab() {
                     : "Ảnh đầu vào độc lập"}
                 </small>
                 <p className="badge">{step.status === "skipped" ? "Chưa thực hiện" : step.kind === "information" ? "Thông tin / dữ liệu" : "Ảnh kết quả"}</p>
+                <p>{step.explanation}</p>
+                {showCode && (
+                  <pre className="lab-code">
+                    <code>{step.operation}</code>
+                  </pre>
+                )}
                 {pictures.map((picture, pictureIndex) => (
                   <figure key={pictureIndex}>
                     <figcaption>{picture.label}</figcaption>
@@ -360,7 +378,6 @@ export function ImageLab() {
                     ))}
                   </dl>
                 )}
-                <p>{step.explanation}</p>
                 {Object.keys(step.parameters).length > 0 && (
                   <dl className="lab-parameters">
                     {Object.entries(step.parameters).map(([key, value]) => (
@@ -383,12 +400,6 @@ export function ImageLab() {
                     : <strong>{metricValue(value)}</strong>
                   </p>
                 ))}
-                {showCode && (
-                  <pre className="lab-code">
-                    <code>{step.operation}</code>
-                  </pre>
-                )}
-
               </article>
               );
             })}
