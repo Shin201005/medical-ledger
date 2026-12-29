@@ -1,19 +1,36 @@
+import { Op } from "sequelize";
 import { MedicalProduct } from "../../config/db.js";
 import { env } from "../../config/env.js";
 import { assert, AppError } from "../../utils/errors.js";
 import { listWhere } from "./service.js";
 import { rankProducts, strengths } from "./image-match.js";
-export async function searchText(actor, variants, organizationId) {
+function catalogSizes(text) {
+  return [
+    ...String(text || "").normalize("NFC").toLowerCase().matchAll(
+      /(?<![\p{L}\p{N}])(?:size|cỡ)\s*[:=-]?\s*(xxxs|xxs|xs|s|m|l|xl|xxl|xxxl|\d{1,3}(?:[.,]\d)?)(?![\p{L}\p{N}]|[.,]\d)/gu,
+    ),
+  ].map((match) => match[1].replace(",", "."));
+}
+
+export async function searchText(actor, variants, organizationId, { inStock = false, size } = {}) {
+  const where = listWhere(actor, { q: "", organizationId });
+  // Filter stock inside the authorized scope before ranking and limiting results.
+  if (inStock) where.quantity = { [Op.gt]: 0 };
   const rows = await MedicalProduct.findAll({
-    where: listWhere(actor, { q: "", organizationId }),
+    where,
     limit: 2001,
     order: [["name", "ASC"]],
   });
   assert(rows.length <= 2000, 422, "PRODUCT_SEARCH_CATALOG_LIMIT");
-  const { matches, conflictCount } = rankProducts(
-    rows.map((row) => row.toJSON()),
-    variants,
-  );
+  const products = rows.map((row) => row.toJSON());
+  const candidates = size
+    ? products.filter((product) => {
+        const namedSizes = catalogSizes(product.name);
+        const sizes = namedSizes.length ? namedSizes : catalogSizes(product.description);
+        return sizes.includes(size);
+      })
+    : products;
+  const { matches, conflictCount } = rankProducts(candidates, variants);
   const warnings = [
     "Kết quả là gợi ý theo chữ đọc từ nhãn, không xác nhận cùng thuốc. Kiểm tra tên, hàm lượng và bao bì trước khi chọn.",
   ];

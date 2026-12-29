@@ -5,6 +5,7 @@ import { api, downloadFile } from "../../services/api";
 import { useSession } from "../auth/Session";
 import { Card, Field, Action, ErrorBox, Status } from "../../components/UI";
 import { prepareAndSign } from "../blockchain/wallet";
+import { createExamPdf } from "./exam-pdf";
 export function Records() {
   const { user } = useSession();
   const [rows, setRows] = useState<any[]>([]),
@@ -13,6 +14,16 @@ export function Records() {
     [busy, setBusy] = useState(false),
     [key, setKey] = useState(() => crypto.randomUUID());
   const [recordType, setRecordType] = useState("MEDICAL");
+  const [attachment, setAttachment] = useState<"upload" | "form">("upload");
+  const [ownerId, setOwnerId] = useState("");
+  const [examDate, setExamDate] = useState("");
+  const [examResult, setExamResult] = useState("");
+  const [examNotes, setExamNotes] = useState("");
+  const eligibleOwners = users.filter(
+    (u) => u.role === "HOLDER" && u.ekycStatus === "APPROVED",
+  );
+  const owner = eligibleOwners.find((u) => u.id === ownerId);
+  const useExamForm = recordType === "MEDICAL" && attachment === "form";
   const load = () => api<any[]>("/records").then(setRows);
   useEffect(() => {
     load().catch((e) => setError(e.message));
@@ -31,20 +42,51 @@ export function Records() {
       {user?.role === "ISSUER" && (
         <Card title="Tạo hồ sơ mới">
           <form
+            onChange={() => setKey(crypto.randomUUID())}
             onSubmit={async (e) => {
               e.preventDefault();
-              const form = new FormData(e.currentTarget);
+              if (busy) return;
+              const formElement = e.currentTarget;
+              const form = new FormData(formElement);
+              const image = form.get("examImage");
+              form.delete("examImage");
+              const insuranceId = String(form.get("insuranceId") || "").trim();
+              if (insuranceId) form.set("insuranceId", insuranceId);
+              else form.delete("insuranceId");
               if (form.get("recordType") === "LICENSE" && !form.get("icd10"))
                 form.delete("icd10");
               setBusy(true);
               setError("");
               try {
+                if (useExamForm) {
+                  const title = String(form.get("title") || "").trim();
+                  if (!owner?.name || !examDate || !title || !examResult.trim()) {
+                    throw new Error("Chọn bệnh nhân và nhập ngày khám, tên hồ sơ, kết quả khám.");
+                  }
+                  const pdf = await createExamPdf(
+                    {
+                      patientName: owner.name,
+                      examDate,
+                      title,
+                      icd10: String(form.get("icd10") || "").trim().toUpperCase(),
+                      result: examResult.trim(),
+                      notes: examNotes.trim(),
+                    },
+                    image instanceof File && image.name ? image : undefined,
+                  );
+                  form.set("file", pdf);
+                }
                 await api("/records", {
                   method: "POST",
                   body: form,
                   headers: { "Idempotency-Key": key },
                 });
                 setKey(crypto.randomUUID());
+                setExamDate("");
+                setExamResult("");
+                setExamNotes("");
+                const imageField = formElement.elements.namedItem("examImage");
+                if (imageField instanceof HTMLInputElement) imageField.value = "";
                 await load();
               } catch (e) {
                 setError((e as Error).message);
@@ -53,58 +95,106 @@ export function Records() {
               }
             }}
           >
-            <label className="field">
-              Chủ sở hữu đã định danh (bệnh nhân / bác sĩ)
-              <select name="ownerId" required>
-                <option value="">Chọn bệnh nhân</option>
-                {users
-                  .filter(
-                    (u) => u.role === "HOLDER" && u.ekycStatus === "APPROVED",
-                  )
-                  .map((u) => (
+            <fieldset disabled={busy} className="m-0 min-w-0 border-0 p-0">
+              <label className="field">
+                Chủ sở hữu đã định danh (bệnh nhân / bác sĩ)
+                <select name="ownerId" value={ownerId} onChange={(e) => setOwnerId(e.target.value)} required>
+                  <option value="">Chọn bệnh nhân</option>
+                  {eligibleOwners.map((u) => (
                     <option key={u.id} value={u.id}>
                       {u.name}
                     </option>
                   ))}
-              </select>
-            </label>
-            <label className="field">
-              Loại hồ sơ
-              <select
-                name="recordType"
-                value={recordType}
-                onChange={(e) => setRecordType(e.target.value)}
-              >
-                <option value="MEDICAL">Bệnh án / xét nghiệm</option>
-                <option value="LICENSE">
-                  Chứng chỉ hành nghề (chủ sở hữu phải có profile bác sĩ)
-                </option>
-              </select>
-            </label>
-            <div className="grid2">
-              <Field name="title" label="Tên hồ sơ" required maxLength={200} />
+                </select>
+              </label>
+              <label className="field">
+                Loại hồ sơ
+                <select
+                  name="recordType"
+                  value={recordType}
+                  onChange={(e) => setRecordType(e.target.value)}
+                >
+                  <option value="MEDICAL">Bệnh án / xét nghiệm</option>
+                  <option value="LICENSE">
+                    Chứng chỉ hành nghề (chủ sở hữu phải có profile bác sĩ)
+                  </option>
+                </select>
+              </label>
+              <div className="grid2">
+                <Field name="title" label="Tên hồ sơ" required maxLength={200} />
+                <Field
+                  name="icd10"
+                  label="Mã ICD-10 (chỉ bệnh án)"
+                  placeholder="J00"
+                  required={recordType === "MEDICAL"}
+                  pattern="[A-Za-z][0-9]{2}(\.[0-9]{1,4})?"
+                />
+              </div>
               <Field
-                name="icd10"
-                label="Mã ICD-10 (chỉ bệnh án)"
-                placeholder="J00"
-                required={recordType === "MEDICAL"}
-                pattern="[A-Za-z][0-9]{2}(\.[0-9]{1,4})?"
+                name="insuranceId"
+                label="Mã BHYT / CCCD (đối chiếu nếu nhập)"
               />
-            </div>
-            <Field
-              name="insuranceId"
-              label="Mã BHYT / CCCD (đối chiếu nếu nhập)"
-            />
-            <Field
-              name="file"
-              label="Tài liệu PDF, PNG hoặc JPEG (tối đa 10 MB)"
-              type="file"
-              accept="application/pdf,image/png,image/jpeg"
-              required
-            />
-            <button disabled={busy}>
-              {busy ? "Đang mã hóa và tải IPFS…" : "Mã hóa và lưu hồ sơ"}
-            </button>
+              {recordType === "MEDICAL" && (
+                <label className="field">
+                  <span>Nguồn tài liệu</span>
+                  <select value={attachment} onChange={(e) => setAttachment(e.target.value === "form" ? "form" : "upload")}>
+                    <option value="upload">Đính kèm tệp có sẵn</option>
+                    <option value="form">Tạo PDF kết quả khám từ biểu mẫu</option>
+                  </select>
+                </label>
+              )}
+              {useExamForm ? (
+                <>
+                  <div className="grid2">
+                    <Field label="Tên bệnh nhân trên PDF" value={owner?.name || ""} placeholder="Chọn bệnh nhân ở trên" readOnly />
+                    <Field label="Ngày khám" type="date" value={examDate} onChange={(e) => setExamDate(e.target.value)} required />
+                  </div>
+                  <label className="field">
+                    <span>Kết quả khám</span>
+                    <textarea
+                      className="w-full rounded-lg border border-slate-300 p-3"
+                      rows={4}
+                      value={examResult}
+                      onChange={(e) => setExamResult(e.target.value)}
+                      maxLength={4000}
+                      required
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Ghi chú (không bắt buộc)</span>
+                    <textarea
+                      className="w-full rounded-lg border border-slate-300 p-3"
+                      rows={2}
+                      value={examNotes}
+                      onChange={(e) => setExamNotes(e.target.value)}
+                      maxLength={1000}
+                    />
+                  </label>
+                  <Field
+                    name="examImage"
+                    label="Chèn ảnh vào PDF (PNG/JPEG, tối đa 5 MB, không bắt buộc)"
+                    type="file"
+                    accept="image/png,image/jpeg"
+                  />
+                  <p className="muted">
+                    Ảnh sẽ nằm ở trang cuối của PDF.
+                  </p>
+                </>
+              ) : (
+                <Field
+                  name="file"
+                  label="Tài liệu PDF, PNG hoặc JPEG (tối đa 10 MB)"
+                  type="file"
+                  accept="application/pdf,image/png,image/jpeg"
+                  required
+                />
+              )}
+              <button disabled={busy}>
+                {busy
+                  ? "Đang mã hóa và tải IPFS…"
+                  : useExamForm ? "Tạo PDF, mã hóa và lưu hồ sơ" : "Mã hóa và lưu hồ sơ"}
+              </button>
+            </fieldset>
           </form>
         </Card>
       )}

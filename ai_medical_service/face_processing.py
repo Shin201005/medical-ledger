@@ -70,7 +70,7 @@ def prepare_detection(image):
 
 def scan_faces(cascade, image):
     """Quét ảnh, phóng to một lần nếu Haar bỏ sót vùng mặt nhỏ."""
-    # Nội bộ: Haar trả khung [x, y, w, h].
+    # Haar trả khung [x, y, w, h].
     faces = cascade.detectMultiScale(image, scaleFactor=1.1, minNeighbors=5, minSize=(30, 30))
     if len(faces):
         return faces, None
@@ -82,7 +82,7 @@ def scan_faces(cascade, image):
     if not len(found):
         return faces, None
 
-    # Nội bộ: quy đổi hai góc của từng hộp về ảnh màu cùng hướng để vẽ và cắt.
+    # quy đổi hai góc của từng hộp về ảnh màu cùng hướng để vẽ và cắt.
     height, width = image.shape
     fx, fy = enlarged.shape[1] / width, enlarged.shape[0] / height
     boxes = []
@@ -96,7 +96,7 @@ def scan_faces(cascade, image):
 
 def detect_face(image):
     """Dò mặt với kích thước và hướng dự phòng, rồi tạo ảnh minh họa."""
-    # Nội bộ: nạp bộ dò Haar đi kèm OpenCV.
+    # nạp bộ dò Haar đi kèm OpenCV.
     model_path = Path(cv2.data.haarcascades) / 'haarcascade_frontalface_default.xml'
     cascade = cv2.CascadeClassifier(str(model_path))
     if cascade.empty():

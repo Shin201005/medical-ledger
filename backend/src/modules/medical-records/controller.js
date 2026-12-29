@@ -1,9 +1,12 @@
+import { z } from "zod";
 import { records, entries } from "./repository.js";
 import * as service from "./service.js";
 import { ok } from "../../utils/errors.js";
+const titleQuery = z.string().trim().max(200).optional();
+
 export const controller = {
   async list(req, res) {
-    ok(res, await service.list(req.user));
+    ok(res, await service.list(req.user, titleQuery.parse(req.query.q)));
   },
   async create(req, res) {
     ok(

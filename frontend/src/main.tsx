@@ -5,6 +5,7 @@ import {
   Routes,
   Route,
   NavLink,
+  Navigate,
   Outlet,
   Link,
 } from "react-router-dom";
@@ -36,6 +37,11 @@ const ImageLab = React.lazy(() =>
 const AccountProfile = React.lazy(() =>
   import("./features/auth/AccountProfile").then((m) => ({
     default: m.AccountProfile,
+  })),
+);
+const AssistantWidget = React.lazy(() =>
+  import("./features/assistant/Assistant").then((m) => ({
+    default: m.AssistantWidget,
   })),
 );
 const Products = React.lazy(() =>
@@ -203,6 +209,11 @@ function Layout() {
           sàng thực tế
         </footer>
       </div>
+      {user && (
+        <React.Suspense fallback={null}>
+          <AssistantWidget />
+        </React.Suspense>
+      )}
     </div>
   );
 }
@@ -221,6 +232,10 @@ function App() {
               <Route element={<ProtectedRoute />}>
                 <Route index element={<Dashboard />} />
                 <Route path="records" element={<Records />} />
+                <Route
+                  path="assistant"
+                  element={<Navigate to="/" replace state={{ openAssistant: true }} />}
+                />
                 <Route path="records/:id" element={<RecordDetail />} />
                 <Route path="transactions" element={<Transactions />} />
                 <Route path="image-lab" element={<ImageLab />} />

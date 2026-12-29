@@ -72,7 +72,7 @@ export async function access(u, r, file = false) {
   );
   assert(permitted, 403, "RECORD_FORBIDDEN");
 }
-export async function list(u) {
+export async function list(u, title) {
   let where;
   if (["HOLDER", "ISSUER"].includes(u.role)) {
     const consents = await Consent.findAll({
@@ -90,6 +90,10 @@ export async function list(u) {
   } else if (u.role === "MANAGER" && u.organizationId)
     where = { organizationId: u.organizationId };
   else where = { id: null };
+  if (title) {
+    const escaped = title.replace(/[\\%_]/g, "\\$&");
+    where = { [Op.and]: [where, { title: { [Op.iLike]: `%${escaped}%` } }] };
+  }
   const rows = await records.findAll({
     where,
     limit: 100,

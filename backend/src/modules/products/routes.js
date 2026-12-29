@@ -141,6 +141,8 @@ r.post(
       .object({
         text: z.string().trim().min(1).max(10000),
         organizationId: z.string().uuid().optional(),
+        inStock: z.boolean().optional(),
+        size: z.string().regex(/^(?:xxxs|xxs|xs|s|m|l|xl|xxl|xxxl|[0-9]{1,3}(?:\.[0-9])?)$/).optional(),
       })
       .strict()
       .parse(req.body);
@@ -150,6 +152,7 @@ r.post(
         req.user,
         [{ name: "Chữ đã kiểm tra/chỉnh", text: input.text }],
         input.organizationId,
+        { inStock: input.inStock, size: input.size },
       ),
     );
   }),
