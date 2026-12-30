@@ -1,8 +1,16 @@
+import { ScanFace } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { friendlyError } from "../../services/messages";
 import { api } from "../../services/api";
 import { useSession } from "../auth/Session";
-import { Card, Field, Action, ErrorBox, Status } from "../../components/UI";
+import {
+  PageHeading,
+  Card,
+  Field,
+  Action,
+  ErrorBox,
+  Status,
+} from "../../components/UI";
 export function Ekyc() {
   const { user, reload } = useSession();
   const [jobs, setJobs] = useState<any[]>([]),
@@ -20,13 +28,17 @@ export function Ekyc() {
   }, []);
   return (
     <>
-      <h1>
-        {user?.role === "ADMIN" ? "Xét duyệt định danh" : "Định danh eKYC"}
-      </h1>
-      <p className="muted">
-        So khớp khuôn mặt chỉ hỗ trợ xét duyệt; kết quả không phải bằng chứng
-        tuyệt đối về danh tính. Không tải ảnh thật vào bản demo.
-      </p>
+      <PageHeading
+        icon={ScanFace}
+        title={
+          user?.role === "ADMIN" ? "Xét duyệt định danh" : "Định danh eKYC"
+        }
+        description={
+          user?.role === "ADMIN"
+            ? "Xem kết quả đối chiếu để xét duyệt yêu cầu định danh."
+            : "Gửi ảnh thẻ và selfie để đối chiếu. Dùng ảnh giả khi demo."
+        }
+      />
       <ErrorBox error={error} />
       {user?.role === "HOLDER" && (
         <Card title="Ảnh thẻ và selfie">

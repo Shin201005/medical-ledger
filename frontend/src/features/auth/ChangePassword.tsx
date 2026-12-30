@@ -1,7 +1,8 @@
+import { LockKeyhole } from "lucide-react";
 import { useState } from "react";
 import { api, bootCsrf, setCsrf } from "../../services/api";
 import { useSession } from "./Session";
-import { Card, Field, ErrorBox } from "../../components/UI";
+import { PageHeading, Card, Field, ErrorBox } from "../../components/UI";
 
 export function ChangePassword() {
   const { endSession } = useSession();
@@ -9,7 +10,7 @@ export function ChangePassword() {
   const [busy, setBusy] = useState(false);
   return (
     <>
-      <h1>Đổi mật khẩu</h1>
+      <PageHeading icon={LockKeyhole} title="Đổi mật khẩu" />
       <Card title="Bảo mật tài khoản">
         <p>Mật khẩu mới cần ít nhất 12 ký tự.</p>
         <form

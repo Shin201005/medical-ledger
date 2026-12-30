@@ -1,8 +1,16 @@
+import { Building2 } from "lucide-react";
 import { AccountProfile } from "../auth/AccountProfile";
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 import { useSession } from "../auth/Session";
-import { Card, Field, Action, ErrorBox, Status } from "../../components/UI";
+import {
+  PageHeading,
+  Card,
+  Field,
+  Action,
+  ErrorBox,
+  Status,
+} from "../../components/UI";
 import { prepareAndSign } from "../blockchain/wallet";
 export function Admin() {
   const { user } = useSession();
@@ -14,6 +22,18 @@ export function Admin() {
     [orgs, setOrgs] = useState<any[]>([]),
     [health, setHealth] = useState<any>(),
     [error, setError] = useState("");
+  const [accountQuery, setAccountQuery] = useState("");
+  const [accountRole, setAccountRole] = useState("");
+  const query = accountQuery.trim().toLocaleLowerCase("vi");
+  const visibleUsers = users.filter(
+    (account) =>
+      (!accountRole || account.role === accountRole) &&
+      [account.name, account.email].some((value) =>
+        String(value ?? "")
+          .toLocaleLowerCase("vi")
+          .includes(query),
+      ),
+  );
   async function load() {
     setUsers(await api("/users"));
     setOrgs(await api("/hospitals"));
@@ -23,7 +43,11 @@ export function Admin() {
   }, []);
   return (
     <>
-      <h1>Quản trị hệ thống</h1>
+      <PageHeading
+        icon={Building2}
+        title="Quản trị hệ thống"
+        description="Quản lý cơ sở, tài khoản và quyền phát hành."
+      />
       <ErrorBox error={error} />
       <Card title="Tình trạng dịch vụ">
         <Action
@@ -169,13 +193,41 @@ export function Admin() {
         />
       )}
       <Card title="Tài khoản và whitelist">
+        <div className="ui-filters">
+          <Field
+            label="Tìm tài khoản theo tên hoặc email"
+            type="search"
+            value={accountQuery}
+            onChange={(event) => setAccountQuery(event.target.value)}
+          />
+          <label className="field">
+            <span>Vai trò</span>
+            <select
+              value={accountRole}
+              onChange={(event) => setAccountRole(event.target.value)}
+            >
+              <option value="">Tất cả vai trò</option>
+              {["ADMIN", "ISSUER", "HOLDER", "MANAGER"].map((role) => (
+                <option key={role}>{role}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {!visibleUsers.length && (
+          <p className="ui-empty">
+            {users.length
+              ? "Không có tài khoản khớp bộ lọc."
+              : "Chưa có tài khoản."}
+          </p>
+        )}
+
         <div
           className="account-list"
           tabIndex={0}
           role="region"
           aria-label="Danh sách tài khoản và thao tác"
         >
-          {users.map((u) => (
+          {visibleUsers.map((u) => (
             <div className="row account-row" key={u.id}>
               <div>
                 <b>{u.name}</b>

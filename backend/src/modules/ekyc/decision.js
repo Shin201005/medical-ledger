@@ -42,6 +42,8 @@ export function decideIdentity(output, profile, user, autoApprove = false) {
   // Auto approval is opt-in and requires all registered identity fields to match.
   const approved =
     autoApprove &&
+    output.card_face_enhanced !== true &&
+    output.status !== "MANUAL_REVIEW_NEEDED" &&
     identityMatch &&
     faceMatch &&
     nameMatch === true &&

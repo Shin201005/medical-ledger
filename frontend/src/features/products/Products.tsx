@@ -1,9 +1,10 @@
+import { Boxes } from "lucide-react";
 import { PackageImages } from "./PackageImages";
 import { ProductImageSearch } from "./ProductImageSearch";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, authenticatedFetch, downloadResponse } from "../../services/api";
 import { useSession } from "../auth/Session";
-import { Card, ErrorBox, Field } from "../../components/UI";
+import { PageHeading, Card, ErrorBox, Field } from "../../components/UI";
 type Product = {
   id: string;
   organizationId: string;
@@ -343,30 +344,22 @@ export function Products() {
   }
   return (
     <>
-      <h1>Sản phẩm y tế</h1>
-      <p>
-        Quản lý thuốc và vật tư theo cơ sở. Các thao tác tại đây không tốn phí
-        blockchain.
-      </p>
+      <PageHeading
+        icon={Boxes}
+        title="Sản phẩm y tế"
+        description="Quản lý thuốc, vật tư và quy cách trong danh mục cơ sở."
+      >
+        <a className="ui-quiet-link" href="#product-image-tools">
+          Tìm bằng ảnh ↓
+        </a>
+      </PageHeading>
       <ErrorBox error={error} />
       {notice && (
         <p role="status" className="notice">
           {notice}
         </p>
       )}
-      <PackageImages
-        organizationId={org || undefined}
-        onOpen={async (id) => {
-          open(await api<Product>(`/products/${id}`));
-        }}
-      />
-      <ProductImageSearch
-        organizationId={org || undefined}
-        onOpen={async (id) => {
-          open(await api<Product>(`/products/${id}`));
-        }}
-      />
-      <Card>
+      <Card title="Danh mục thuốc và vật tư">
         <form
           className="product-toolbar"
           onSubmit={(e) => {
@@ -417,7 +410,7 @@ export function Products() {
             Xóa bộ lọc
           </button>
         </form>
-        <div className="product-toolbar">
+        <div className="product-toolbar product-actions-bar">
           <button disabled={busy || loading} onClick={create}>
             Thêm sản phẩm
           </button>
@@ -637,6 +630,20 @@ export function Products() {
           </button>
         </div>
       </Card>
+      <div id="product-image-tools" className="ui-anchor">
+        <PackageImages
+          organizationId={org || undefined}
+          onOpen={async (id) => {
+            open(await api<Product>(`/products/${id}`));
+          }}
+        />
+        <ProductImageSearch
+          organizationId={org || undefined}
+          onOpen={async (id) => {
+            open(await api<Product>(`/products/${id}`));
+          }}
+        />
+      </div>
       {mode && (
         <div className="product-modal-backdrop">
           <section

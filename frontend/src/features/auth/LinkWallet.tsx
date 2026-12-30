@@ -1,9 +1,16 @@
+import { Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BrowserProvider } from "ethers";
 import { api, setCsrf, bootCsrf } from "../../services/api";
 import { friendlyError } from "../../services/messages";
 import { useSession } from "./Session";
-import { Card, Field, ErrorBox, Action } from "../../components/UI";
+import {
+  PageHeading,
+  Card,
+  Field,
+  ErrorBox,
+  Action,
+} from "../../components/UI";
 import { notify } from "../../components/Notifications";
 export function LinkWallet() {
   const { user, endSession } = useSession();
@@ -17,7 +24,7 @@ export function LinkWallet() {
   }, []);
   return (
     <>
-      <h1>Liên kết ví thử nghiệm</h1>
+      <PageHeading icon={Wallet} title="Liên kết ví thử nghiệm" />
       <ErrorBox error={error} />
       <Card title="Mạng blockchain đang sử dụng">
         <p>

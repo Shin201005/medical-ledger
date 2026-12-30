@@ -1,5 +1,31 @@
 import React, { useState } from "react";
+import { AlertCircle, type LucideIcon } from "lucide-react";
 import { friendlyError } from "../services/messages";
+export function PageHeading({
+  title,
+  description,
+  icon: Icon,
+  children,
+}: {
+  title: string;
+  description?: React.ReactNode;
+  icon: LucideIcon;
+  children?: React.ReactNode;
+}) {
+  return (
+    <section className="feature-heading">
+      <span className="feature-heading-icon">
+        <Icon size={24} aria-hidden />
+      </span>
+      <div className="feature-heading-copy">
+        <h1>{title}</h1>
+        {description && <p>{description}</p>}
+      </div>
+      {children && <div className="feature-heading-actions">{children}</div>}
+    </section>
+  );
+}
+
 export function Card({
   title,
   children,
@@ -27,8 +53,9 @@ export function Field({
 }
 export function ErrorBox({ error }: { error: string }) {
   return error ? (
-    <p role="alert" className="error">
-      {friendlyError(error)}
+    <p role="alert" className="error ui-alert">
+      <AlertCircle size={16} aria-hidden />
+      <span>{friendlyError(error)}</span>
     </p>
   ) : null;
 }
@@ -83,15 +110,30 @@ export function Status({ value }: { value: string }) {
     SIGNING_FAILED: "Chưa ký thành công",
     CHAIN_FAILED: "Giao dịch bị từ chối",
   };
+  const tone = ["ISSUED", "APPROVED", "UP", "CONFIRMED"].includes(value)
+    ? "success"
+    : [
+          "DOWN",
+          "REJECTED",
+          "UPLOAD_FAILED",
+          "INVALIDATED",
+          "SERVICE_ERROR",
+          "CHAIN_FAILED",
+          "SIGNING_FAILED",
+        ].includes(value)
+      ? "danger"
+      : [
+            "PENDING_SYNC",
+            "UPLOADING",
+            "QUEUED",
+            "REVIEW_REQUIRED",
+            "PREPARED",
+          ].includes(value)
+        ? "pending"
+        : "neutral";
   return (
-    <span
-      className={
-        "badge " +
-        (["ISSUED", "APPROVED", "UP", "CONFIRMED"].includes(value)
-          ? "success"
-          : "")
-      }
-    >
+    <span className={`badge ui-status ${tone}`}>
+      <span className="ui-status-dot" aria-hidden />
       {labels[value] || value}
     </span>
   );

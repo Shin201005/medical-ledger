@@ -1,7 +1,8 @@
+import { Activity } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 import { useSession } from "../auth/Session";
-import { Card, ErrorBox, Action } from "../../components/UI";
+import { PageHeading, Card, ErrorBox, Action } from "../../components/UI";
 export function Audit() {
   const { user } = useSession();
   const [integrity, setIntegrity] = useState<any>(null);
@@ -15,7 +16,11 @@ export function Audit() {
   }, []);
   return (
     <>
-      <h1>Nhật ký nghiệp vụ</h1>
+      <PageHeading
+        icon={Activity}
+        title="Nhật ký nghiệp vụ"
+        description="Xem các sự kiện trong phạm vi tài khoản."
+      />
       <ErrorBox error={error} />
       {user?.role === "ADMIN" && (
         <Card title="Kiểm tra toàn vẹn nhật ký">

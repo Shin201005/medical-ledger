@@ -1,9 +1,17 @@
+import { FolderHeart } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { api, downloadFile } from "../../services/api";
 import { useSession } from "../auth/Session";
-import { Card, Field, Action, ErrorBox, Status } from "../../components/UI";
+import {
+  PageHeading,
+  Card,
+  Field,
+  Action,
+  ErrorBox,
+  Status,
+} from "../../components/UI";
 import { prepareAndSign } from "../blockchain/wallet";
 import { createExamPdf } from "./exam-pdf";
 export function Records() {
@@ -16,6 +24,8 @@ export function Records() {
   const [recordType, setRecordType] = useState("MEDICAL");
   const [attachment, setAttachment] = useState<"upload" | "form">("upload");
   const [ownerId, setOwnerId] = useState("");
+  const [recordSearch, setRecordSearch] = useState("");
+  const [recordStatus, setRecordStatus] = useState("");
   const [examDate, setExamDate] = useState("");
   const [examResult, setExamResult] = useState("");
   const [examNotes, setExamNotes] = useState("");
@@ -25,6 +35,16 @@ export function Records() {
   const owner = eligibleOwners.find((u) => u.id === ownerId);
   const useExamForm = recordType === "MEDICAL" && attachment === "form";
   const load = () => api<any[]>("/records").then(setRows);
+  const term = recordSearch.trim().toLocaleLowerCase("vi");
+  const visibleRecords = rows.filter(
+    (record) =>
+      (!recordStatus || record.status === recordStatus) &&
+      [record.title, record.id, record.icd10].some((value) =>
+        String(value ?? "")
+          .toLocaleLowerCase("vi")
+          .includes(term),
+      ),
+  );
   useEffect(() => {
     load().catch((e) => setError(e.message));
     if (user?.role === "ISSUER")
@@ -34,10 +54,11 @@ export function Records() {
   }, []);
   return (
     <>
-      <h1>Kho hồ sơ y tế</h1>
-      <p className="muted">
-        Chỉ hiển thị hồ sơ thuộc quyền sở hữu hoặc phạm vi được cấp.
-      </p>
+      <PageHeading
+        icon={FolderHeart}
+        title="Kho hồ sơ y tế"
+        description="Tạo và xem hồ sơ trong phạm vi tài khoản."
+      />
       <ErrorBox error={error} />
       {user?.role === "ISSUER" && (
         <Card title="Tạo hồ sơ mới">
@@ -60,15 +81,24 @@ export function Records() {
               try {
                 if (useExamForm) {
                   const title = String(form.get("title") || "").trim();
-                  if (!owner?.name || !examDate || !title || !examResult.trim()) {
-                    throw new Error("Chọn bệnh nhân và nhập ngày khám, tên hồ sơ, kết quả khám.");
+                  if (
+                    !owner?.name ||
+                    !examDate ||
+                    !title ||
+                    !examResult.trim()
+                  ) {
+                    throw new Error(
+                      "Chọn bệnh nhân và nhập ngày khám, tên hồ sơ, kết quả khám.",
+                    );
                   }
                   const pdf = await createExamPdf(
                     {
                       patientName: owner.name,
                       examDate,
                       title,
-                      icd10: String(form.get("icd10") || "").trim().toUpperCase(),
+                      icd10: String(form.get("icd10") || "")
+                        .trim()
+                        .toUpperCase(),
                       result: examResult.trim(),
                       notes: examNotes.trim(),
                     },
@@ -86,7 +116,8 @@ export function Records() {
                 setExamResult("");
                 setExamNotes("");
                 const imageField = formElement.elements.namedItem("examImage");
-                if (imageField instanceof HTMLInputElement) imageField.value = "";
+                if (imageField instanceof HTMLInputElement)
+                  imageField.value = "";
                 await load();
               } catch (e) {
                 setError((e as Error).message);
@@ -98,7 +129,12 @@ export function Records() {
             <fieldset disabled={busy} className="m-0 min-w-0 border-0 p-0">
               <label className="field">
                 Chủ sở hữu đã định danh (bệnh nhân / bác sĩ)
-                <select name="ownerId" value={ownerId} onChange={(e) => setOwnerId(e.target.value)} required>
+                <select
+                  name="ownerId"
+                  value={ownerId}
+                  onChange={(e) => setOwnerId(e.target.value)}
+                  required
+                >
                   <option value="">Chọn bệnh nhân</option>
                   {eligibleOwners.map((u) => (
                     <option key={u.id} value={u.id}>
@@ -121,7 +157,12 @@ export function Records() {
                 </select>
               </label>
               <div className="grid2">
-                <Field name="title" label="Tên hồ sơ" required maxLength={200} />
+                <Field
+                  name="title"
+                  label="Tên hồ sơ"
+                  required
+                  maxLength={200}
+                />
                 <Field
                   name="icd10"
                   label="Mã ICD-10 (chỉ bệnh án)"
@@ -137,17 +178,37 @@ export function Records() {
               {recordType === "MEDICAL" && (
                 <label className="field">
                   <span>Nguồn tài liệu</span>
-                  <select value={attachment} onChange={(e) => setAttachment(e.target.value === "form" ? "form" : "upload")}>
+                  <select
+                    value={attachment}
+                    onChange={(e) =>
+                      setAttachment(
+                        e.target.value === "form" ? "form" : "upload",
+                      )
+                    }
+                  >
                     <option value="upload">Đính kèm tệp có sẵn</option>
-                    <option value="form">Tạo PDF kết quả khám từ biểu mẫu</option>
+                    <option value="form">
+                      Tạo PDF kết quả khám từ biểu mẫu
+                    </option>
                   </select>
                 </label>
               )}
               {useExamForm ? (
                 <>
                   <div className="grid2">
-                    <Field label="Tên bệnh nhân trên PDF" value={owner?.name || ""} placeholder="Chọn bệnh nhân ở trên" readOnly />
-                    <Field label="Ngày khám" type="date" value={examDate} onChange={(e) => setExamDate(e.target.value)} required />
+                    <Field
+                      label="Tên bệnh nhân trên PDF"
+                      value={owner?.name || ""}
+                      placeholder="Chọn bệnh nhân ở trên"
+                      readOnly
+                    />
+                    <Field
+                      label="Ngày khám"
+                      type="date"
+                      value={examDate}
+                      onChange={(e) => setExamDate(e.target.value)}
+                      required
+                    />
                   </div>
                   <label className="field">
                     <span>Kết quả khám</span>
@@ -176,9 +237,7 @@ export function Records() {
                     type="file"
                     accept="image/png,image/jpeg"
                   />
-                  <p className="muted">
-                    Ảnh sẽ nằm ở trang cuối của PDF.
-                  </p>
+                  <p className="muted">Ảnh sẽ nằm ở trang cuối của PDF.</p>
                 </>
               ) : (
                 <Field
@@ -192,14 +251,38 @@ export function Records() {
               <button disabled={busy}>
                 {busy
                   ? "Đang mã hóa và tải IPFS…"
-                  : useExamForm ? "Tạo PDF, mã hóa và lưu hồ sơ" : "Mã hóa và lưu hồ sơ"}
+                  : useExamForm
+                    ? "Tạo PDF, mã hóa và lưu hồ sơ"
+                    : "Mã hóa và lưu hồ sơ"}
               </button>
             </fieldset>
           </form>
         </Card>
       )}
       <Card title="Danh sách hồ sơ">
-        {rows.map((r) => (
+        <div className="ui-filters">
+          <Field
+            label="Tìm theo tên, mã hồ sơ hoặc ICD-10"
+            type="search"
+            value={recordSearch}
+            onChange={(e) => setRecordSearch(e.target.value)}
+          />
+          <label className="field">
+            <span>Trạng thái</span>
+            <select
+              value={recordStatus}
+              onChange={(e) => setRecordStatus(e.target.value)}
+            >
+              <option value="">Tất cả trạng thái</option>
+              <option value="ISSUED">Đã phát hành</option>
+              <option value="PENDING_SYNC">Chờ ký / đồng bộ</option>
+              <option value="UPLOADING">Đang tải lên</option>
+              <option value="UPLOAD_FAILED">Tải lên thất bại</option>
+              <option value="INVALIDATED">Đã đình chỉ</option>
+            </select>
+          </label>
+        </div>
+        {visibleRecords.map((r) => (
           <div className="row" key={r.id}>
             <div>
               <Link to={"/records/" + r.id}>{r.title}</Link>
@@ -208,7 +291,11 @@ export function Records() {
             <Status value={r.status} />
           </div>
         ))}
-        {!rows.length && <p>Chưa có hồ sơ.</p>}
+        {!visibleRecords.length && (
+          <p className="ui-empty">
+            {rows.length ? "Không có hồ sơ khớp bộ lọc." : "Chưa có hồ sơ."}
+          </p>
+        )}
       </Card>
     </>
   );
@@ -236,12 +323,13 @@ export function RecordDetail() {
   return (
     <>
       <Link to="/records">← Kho hồ sơ</Link>
-      <h1>{r.title}</h1>
+      <PageHeading icon={FolderHeart} title={r.title}>
+        <Status value={r.status} />
+      </PageHeading>
       <ErrorBox error={error} />
       <Card>
         <div className="row">
           <span>Mã hồ sơ: {r.id}</span>
-          <Status value={r.status} />
         </div>
         {r.recordType === "MEDICAL" ? (
           <p>ICD-10: {r.icd10}</p>

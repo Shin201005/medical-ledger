@@ -1,8 +1,16 @@
+import { Blocks } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 import { signOperation, Operation } from "./wallet";
 import { useSession } from "../auth/Session";
-import { Card, Action, Field, Status, ErrorBox } from "../../components/UI";
+import {
+  PageHeading,
+  Card,
+  Action,
+  Field,
+  Status,
+  ErrorBox,
+} from "../../components/UI";
 export function Transactions() {
   const { user } = useSession();
   const [config, setConfig] = useState<any>();
@@ -17,7 +25,11 @@ export function Transactions() {
   }, []);
   return (
     <>
-      <h1>Giao dịch Blockchain</h1>
+      <PageHeading
+        icon={Blocks}
+        title="Giao dịch Blockchain"
+        description="Theo dõi các yêu cầu ký và trạng thái xác nhận."
+      />
       <p className="muted">
         Giao dịch đã gửi nhưng chưa đồng bộ có thể xác nhận lại bằng txHash,
         không cần phát hành lại.

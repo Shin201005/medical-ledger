@@ -1,7 +1,8 @@
+import { UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, bootCsrf, setCsrf } from "../../services/api";
 import { useSession } from "./Session";
-import { Card, Field, ErrorBox } from "../../components/UI";
+import { PageHeading, Card, Field, ErrorBox } from "../../components/UI";
 export function AccountProfile({
   targetId,
   organizations = [],
@@ -48,7 +49,10 @@ export function AccountProfile({
   }, [targetId]);
   return (
     <div ref={container}>
-      <h1>{admin ? "Thông tin tài khoản được chọn" : "Thông tin tài khoản"}</h1>
+      <PageHeading
+        icon={UserRound}
+        title={admin ? "Thông tin tài khoản được chọn" : "Thông tin tài khoản"}
+      />
       <Card title={editable ? "Xem và chỉnh sửa" : "Chi tiết tài khoản"}>
         <ErrorBox error={error} />
         {notice && <p role="status">{notice}</p>}

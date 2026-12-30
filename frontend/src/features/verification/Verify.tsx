@@ -1,8 +1,15 @@
+import { FileCheck2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { BrowserQRCodeReader, IScannerControls } from "@zxing/browser";
 import { api } from "../../services/api";
-import { Card, Field, Action, ErrorBox } from "../../components/UI";
+import {
+  PageHeading,
+  Card,
+  Field,
+  Action,
+  ErrorBox,
+} from "../../components/UI";
 export function Verify() {
   const [params] = useSearchParams();
   const [code, setCode] = useState(params.get("code") || ""),
@@ -14,8 +21,11 @@ export function Verify() {
   useEffect(() => () => controls.current?.stop(), []);
   return (
     <>
-      <h1>Xác minh hồ sơ công khai</h1>
-      <p>Kiểm tra hồ sơ mà không truy cập dữ liệu y tế cá nhân.</p>
+      <PageHeading
+        icon={FileCheck2}
+        title="Xác minh hồ sơ công khai"
+        description="Tra cứu bằng mã hồ sơ hoặc quét mã QR để kiểm tra hiệu lực."
+      />
       <Card title="Tra cứu mã hồ sơ">
         <form
           onSubmit={async (e) => {

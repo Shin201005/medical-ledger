@@ -1,6 +1,7 @@
+import { ScanFace } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../services/api";
-import { Card, ErrorBox } from "../../components/UI";
+import { PageHeading, Card, ErrorBox } from "../../components/UI";
 type Mechanism = {
   id: string;
   number: number;
@@ -8,7 +9,12 @@ type Mechanism = {
   purpose: string;
   application: string;
 };
-type StepImage = { label: string; image: string; width: number; height: number };
+type StepImage = {
+  label: string;
+  image: string;
+  width: number;
+  height: number;
+};
 type Step = {
   number: number;
   title: string;
@@ -58,9 +64,13 @@ function Preview({ file, label }: { file: File | null; label: string }) {
   ) : null;
 }
 const parameterLabels: Record<string, string> = {
-  maximumSide: "Cạnh dài tối đa", scaleFactor: "Hệ số thu nhỏ khi dò",
-  minNeighbors: "Số lân cận", minSize: "Kích thước mặt nhỏ nhất",
-  size: "Kích thước chuẩn hóa", dimensions: "Số chiều đặc trưng", threshold: "Ngưỡng đối chiếu",
+  maximumSide: "Cạnh dài tối đa",
+  scaleFactor: "Hệ số thu nhỏ khi dò",
+  minNeighbors: "Số lân cận",
+  minSize: "Kích thước mặt nhỏ nhất",
+  size: "Kích thước chuẩn hóa",
+  dimensions: "Số chiều đặc trưng",
+  threshold: "Ngưỡng đối chiếu",
 };
 function parameterValue(_key: string, value: unknown) {
   return Array.isArray(value) ? value.join(" × ") : metricValue(value);
@@ -157,17 +167,11 @@ export function ImageLab() {
     : [];
   return (
     <>
-      <div className="lab-heading">
-        <div>
-          <span className="eyebrow">NHẬP MÔN XỬ LÝ ẢNH</span>
-          <h1>Phát hiện và đối chiếu khuôn mặt</h1>
-          <p>
-            Mỗi bước có lệnh xử lý cùng ảnh, biểu đồ hoặc thông tin kết quả.
-            Khi chọn hai ảnh, kết quả của cả hai nằm trong cùng một bước.
-          </p>
-        </div>
-        <span className="badge">Không tốn ETH</span>
-      </div>
+      <PageHeading
+        icon={ScanFace}
+        title="Phát hiện và đối chiếu khuôn mặt"
+        description="Theo dõi ảnh, biểu đồ và lệnh xử lý theo 24 bước."
+      />
       <ErrorBox error={error} />
       <Card title="1. Chọn ảnh khuôn mặt">
         {!mechanisms.length && (
@@ -220,22 +224,21 @@ export function ImageLab() {
           </div>
           {mechanism === "face" && (
             <p className="muted">
-              Chọn ảnh chụp một người nhìn thẳng. Nếu thêm ảnh đối chiếu và mỗi ảnh
-              có đúng một khuôn mặt, bạn sẽ thấy các mốc mặt và kết quả đối chiếu.
-              Ảnh căn chỉnh xuất hiện khi cả hai ảnh có đủ mốc mắt.
+              Chọn ảnh chụp một người nhìn thẳng. Nếu thêm ảnh đối chiếu và mỗi
+              ảnh có đúng một khuôn mặt, bạn sẽ thấy các mốc mặt và kết quả đối
+              chiếu. Ảnh căn chỉnh xuất hiện khi cả hai ảnh có đủ mốc mắt.
             </p>
           )}
           <button disabled={busy || !file || !mechanisms.length}>
             {busy ? "Đang tạo các ảnh trung gian…" : "Xử lý và xem từng bước"}
           </button>
           <p className="muted">
-            Ảnh thực hành có cạnh dài tối đa 640 pixel trước bước phóng to để dò mặt.
-            File gốc trên máy không bị sửa; ảnh không được lưu vào DB/IPFS. Các
-            ảnh và kết quả hiện trong phiên trình duyệt này, chỉ tải về khi bạn
-            chọn.
+            Ảnh thực hành có cạnh dài tối đa 640 pixel trước bước phóng to để dò
+            mặt. File gốc trên máy không bị sửa; ảnh không được lưu vào DB/IPFS.
+            Các ảnh và kết quả hiện trong phiên trình duyệt này, chỉ tải về khi
+            bạn chọn.
           </p>
         </form>
-
       </Card>
       {busy && (
         <p role="status" className="notice">
@@ -273,7 +276,9 @@ export function ImageLab() {
                 </div>
               </dl>
             ) : result.summary.referenceProvided === true ? (
-              <p className="muted">Cần đúng một khuôn mặt trong mỗi ảnh để đối chiếu.</p>
+              <p className="muted">
+                Cần đúng một khuôn mặt trong mỗi ảnh để đối chiếu.
+              </p>
             ) : null}
             <p className="muted">{result.notice}</p>
             <div className="lab-controls">
@@ -339,68 +344,110 @@ export function ImageLab() {
           </Card>
           <div className="lab-step-grid">
             {shown.map((step) => {
-              const pictures = step.images ?? (step.image ? [{label: "Ảnh kết quả", image: step.image, width: step.width, height: step.height}] : []);
+              const pictures =
+                step.images ??
+                (step.image
+                  ? [
+                      {
+                        label: "Ảnh kết quả",
+                        image: step.image,
+                        width: step.width,
+                        height: step.height,
+                      },
+                    ]
+                  : []);
               return (
-              <article className="card lab-step" key={step.number}>
-                <div className="lab-step-title">
-                  <span className="lab-step-number">{step.number}</span>
-                  <h2>{step.title}</h2>
-                </div>
-                <small>
-                  {step.fromSteps.length
-                    ? `Từ bước ${step.fromSteps.join(", ")}`
-                    : "Ảnh đầu vào độc lập"}
-                </small>
-                <p className="badge">{step.status === "skipped" ? "Chưa thực hiện" : step.kind === "information" ? "Thông tin / dữ liệu" : "Ảnh kết quả"}</p>
-                <p>{step.explanation}</p>
-                {showCode && (
-                  <pre className="lab-code">
-                    <code>{step.operation}</code>
-                  </pre>
-                )}
-                {pictures.map((picture, pictureIndex) => (
-                  <figure key={pictureIndex}>
-                    <figcaption>{picture.label}</figcaption>
-                    {/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(picture.image) ? (
-                      <img src={picture.image} alt={`Bước ${step.number}: ${picture.label}`} />
-                    ) : <p role="alert">Ảnh trung gian không hợp lệ.</p>}
-                    <figcaption>{picture.width} × {picture.height} pixel</figcaption>
-                    <a className="lab-download" href={picture.image}
-                      download={`face-buoc-${String(step.number).padStart(2, "0")}${pictures.length > 1 ? `-anh-${pictureIndex + 1}` : ""}.png`}>
-                      Tải ảnh bước {step.number}{pictures.length > 1 ? ` — ${picture.label}` : ""}
-                    </a>
-                  </figure>
-                ))}
-                {step.details && Object.keys(step.details).length > 0 && (
-                  <dl className="lab-parameters">
-                    {Object.entries(step.details).map(([label, value]) => (
-                      <div key={label}><dt>{label}</dt><dd style={{overflowWrap:"anywhere",whiteSpace:"pre-wrap"}}>{typeof value === "object" ? JSON.stringify(value, null, 2) : metricValue(value)}</dd></div>
-                    ))}
-                  </dl>
-                )}
-                {Object.keys(step.parameters).length > 0 && (
-                  <dl className="lab-parameters">
-                    {Object.entries(step.parameters).map(([key, value]) => (
-                      <div key={key}>
-                        <dt>{parameterLabels[key] || key}</dt>
-                        <dd>{parameterValue(key, value)}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
-                {Object.entries(step.metrics).map(([key, value]) => (
-                  <p className="lab-metric" key={key}>
-                    {key === "faces"
-                      ? "Số khuôn mặt"
-                      : key === "distance"
-                        ? "Khoảng cách Euclidean"
-                        : key === "similar"
-                          ? "Gợi ý tương đồng"
-                          : key}
-                    : <strong>{metricValue(value)}</strong>
+                <article className="card lab-step" key={step.number}>
+                  <div className="lab-step-title">
+                    <span className="lab-step-number">{step.number}</span>
+                    <h2>{step.title}</h2>
+                  </div>
+                  <small>
+                    {step.fromSteps.length
+                      ? `Từ bước ${step.fromSteps.join(", ")}`
+                      : "Ảnh đầu vào độc lập"}
+                  </small>
+                  <p className="badge">
+                    {step.status === "skipped"
+                      ? "Chưa thực hiện"
+                      : step.kind === "information"
+                        ? "Thông tin / dữ liệu"
+                        : "Ảnh kết quả"}
                   </p>
-                ))}
-              </article>
+                  <p>{step.explanation}</p>
+                  {showCode && (
+                    <pre className="lab-code">
+                      <code>{step.operation}</code>
+                    </pre>
+                  )}
+                  {pictures.map((picture, pictureIndex) => (
+                    <figure key={pictureIndex}>
+                      <figcaption>{picture.label}</figcaption>
+                      {/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(
+                        picture.image,
+                      ) ? (
+                        <img
+                          src={picture.image}
+                          alt={`Bước ${step.number}: ${picture.label}`}
+                        />
+                      ) : (
+                        <p role="alert">Ảnh trung gian không hợp lệ.</p>
+                      )}
+                      <figcaption>
+                        {picture.width} × {picture.height} pixel
+                      </figcaption>
+                      <a
+                        className="lab-download"
+                        href={picture.image}
+                        download={`face-buoc-${String(step.number).padStart(2, "0")}${pictures.length > 1 ? `-anh-${pictureIndex + 1}` : ""}.png`}
+                      >
+                        Tải ảnh bước {step.number}
+                        {pictures.length > 1 ? ` — ${picture.label}` : ""}
+                      </a>
+                    </figure>
+                  ))}
+                  {step.details && Object.keys(step.details).length > 0 && (
+                    <dl className="lab-parameters">
+                      {Object.entries(step.details).map(([label, value]) => (
+                        <div key={label}>
+                          <dt>{label}</dt>
+                          <dd
+                            style={{
+                              overflowWrap: "anywhere",
+                              whiteSpace: "pre-wrap",
+                            }}
+                          >
+                            {typeof value === "object"
+                              ? JSON.stringify(value, null, 2)
+                              : metricValue(value)}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  {Object.keys(step.parameters).length > 0 && (
+                    <dl className="lab-parameters">
+                      {Object.entries(step.parameters).map(([key, value]) => (
+                        <div key={key}>
+                          <dt>{parameterLabels[key] || key}</dt>
+                          <dd>{parameterValue(key, value)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  {Object.entries(step.metrics).map(([key, value]) => (
+                    <p className="lab-metric" key={key}>
+                      {key === "faces"
+                        ? "Số khuôn mặt"
+                        : key === "distance"
+                          ? "Khoảng cách Euclidean"
+                          : key === "similar"
+                            ? "Gợi ý tương đồng"
+                            : key}
+                      : <strong>{metricValue(value)}</strong>
+                    </p>
+                  ))}
+                </article>
               );
             })}
           </div>
