@@ -1,8 +1,8 @@
 import { db, EkycJob, User } from "../../config/db.js";
 import { audit } from "../../services/audit.js";
 
-// Only QUEUED can settle, so worker completion, enqueue errors and timeout recovery
-// cannot refund the same attempt twice or overwrite a completed result.
+// Chỉ trạng thái QUEUED mới được kết thúc, để worker, lỗi enqueue và khôi phục quá giờ
+// không hoàn lượt hai lần hay ghi đè kết quả đã hoàn tất.
 export async function settleIdentity(id, decision, refund = false) {
   return db.transaction(async (transaction) => {
     const job = await EkycJob.findByPk(id, {

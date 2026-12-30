@@ -28,11 +28,13 @@ const worker = new Worker(
         new Blob([Buffer.from(payload.card, "base64")]),
         "card.jpg",
       );
-      form.append(
-        "selfie",
-        new Blob([Buffer.from(payload.selfie, "base64")]),
-        "selfie.jpg",
-      );
+      if (payload.selfie) {
+        form.append(
+          "selfie",
+          new Blob([Buffer.from(payload.selfie, "base64")]),
+          "selfie.jpg",
+        );
+      }
       const result = await fetch(`${env.ai}/api/medical-ekyc/verify`, {
         method: "POST",
         headers: { "x-service-token": env.aiToken },
@@ -86,7 +88,7 @@ const timer = setInterval(async () => {
   if (flushing) return;
   flushing = true;
   try {
-    // Recover tasks stranded before enqueue. Images already expire automatically in Redis.
+    // Khôi phục tác vụ bị kẹt trước khi đưa vào hàng đợi; ảnh trong Redis tự hết hạn.
     const stale = await EkycJob.findAll({
       where: {
         status: "QUEUED",

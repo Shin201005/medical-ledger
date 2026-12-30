@@ -1,4 +1,4 @@
-"""Classical OpenCV package retrieval. No additional model or OCR required."""
+"""Tìm kiếm bao bì bằng OpenCV cổ điển. Không cần thêm model học sâu hay OCR."""
 import base64
 import cv2
 import numpy as np

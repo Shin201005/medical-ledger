@@ -1,4 +1,4 @@
-"""Label OCR search preparation: original + gentle enhancement, no product/identity writes."""
+"""Chuẩn bị OCR nhãn tìm sản phẩm: ảnh gốc + tăng cường nhẹ, không ghi sản phẩm hay định danh."""
 import cv2
 from image_steps import Steps, fit
 from product_ocr import format_lines

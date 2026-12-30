@@ -1,24 +1,32 @@
 node_modules/
 .env
-.env.*.local
+.env.*
+!.env.example
+!.env.local.example
+!.env.sepolia-deploy.example
+keys.env
+*.pem
+*.key
 *.log
 **/dist/
 **/artifacts/
 **/cache/
 .venv/
+venv/
 __pycache__/
+*.py[cod]
+.pytest_cache/
+.models/
+ocr_models/
 backups/
 playwright-report/
 test-results/
 deployment*.json
 demo-output.json
 *.tsbuildinfo
+.DS_Store
+Thumbs.db
 
-.env.*
-!.env.example
-!.env.local.example
-!.env.sepolia-deploy.example
-deployment-sepolia*.json
 *.md
 *.MD
 *.txt
@@ -28,6 +36,10 @@ deployment-sepolia*.json
 *.pdf
 *.PDF
 !/README.md
+!/ai_medical_service/requirements.txt
+!/tests/fixtures/demo.pdf
+!/docs/seed-test-data/input/*.pdf
 
-# Generated seed reports contain passwords
+# Thư mục demo và báo cáo seed sinh ra khi chạy (có thể chứa mật khẩu)
+demo-input/
 demo-output/

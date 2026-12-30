@@ -126,6 +126,7 @@ export const messages = {
     "Yêu cầu đang chờ quản trị viên xét duyệt. Bạn chưa cần gửi lại.",
   EKYC_ATTEMPTS_LOCKED:
     "Bạn đã vượt quá 5 lần định danh không đạt. Vui lòng liên hệ quản trị viên.",
+  CARD_REQUIRED: "Vui lòng chọn ảnh thẻ BHYT / CCCD trước khi gửi.",
   CARD_AND_SELFIE_REQUIRED:
     "Vui lòng chọn ảnh thẻ và chụp selfie trước khi gửi.",
   QUEUE_UNAVAILABLE: "Hàng đợi định danh đang gián đoạn. Vui lòng thử lại sau.",

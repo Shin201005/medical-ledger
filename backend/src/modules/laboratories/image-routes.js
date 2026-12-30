@@ -35,7 +35,7 @@ r.post(
 );
 export default r;
 
-// Teaching module is available to authenticated roles, independently of clinical access.
+// Module thực hành mở cho mọi vai trò đã đăng nhập, độc lập với quyền truy cập bệnh án.
 const labRoles = roles("ADMIN", "ISSUER", "HOLDER", "MANAGER");
 const labUpload = multer({
   storage: multer.memoryStorage(),

@@ -14,7 +14,7 @@ function catalogSizes(text) {
 
 export async function searchText(actor, variants, organizationId, { inStock = false, size } = {}) {
   const where = listWhere(actor, { q: "", organizationId });
-  // Filter stock inside the authorized scope before ranking and limiting results.
+  // Lọc tồn kho trong phạm vi được phép trước khi xếp hạng và giới hạn kết quả.
   if (inStock) where.quantity = { [Op.gt]: 0 };
   const rows = await MedicalProduct.findAll({
     where,
@@ -55,7 +55,7 @@ export async function searchText(actor, variants, organizationId, { inStock = fa
   return { matches, catalogSize: rows.length, warnings };
 }
 export async function searchImage(actor, file, organizationId) {
-  // Validate scope before the expensive inference or sending image to AI.
+  // Kiểm tra phạm vi trước khi chạy suy luận tốn tài nguyên hoặc gửi ảnh sang AI.
   listWhere(actor, { q: "", organizationId });
   assert(file, 422, "FILE_REQUIRED");
   assert(

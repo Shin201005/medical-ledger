@@ -18,7 +18,7 @@ test("automatic identity approval is opt-in and requires all matching fields", (
     { birth_date: null },
     { full_name: "Another Person" },
     { face_distance: null },
-    { face_distance: 0.45 },
+    { face_distance: 0.55 },
     { face_distance: -1 },
   ])
     assert.notEqual(
@@ -71,4 +71,25 @@ test("unreadable identity differs from mismatch and never auto-approves", () => 
   );
   assert.equal(mismatch.result.reason, "IDENTITY_NOT_MATCHED");
   assert.equal(mismatch.result.identityMatch, false);
+});
+
+test("card-only eKYC without selfie routes matching identity to manual review and never auto-approves", () => {
+  const noSelfie = {
+    identity_code: "0000000001",
+    full_name: "NGUYEN VAN AN",
+    birth_date: "2001-03-02",
+    face_match: null,
+    face_distance: null,
+    reason: "SELFIE_NOT_PROVIDED",
+    status: "MANUAL_REVIEW_NEEDED",
+  };
+  const result = decideIdentity(noSelfie, profile, user, true);
+  assert.equal(result.status, "REVIEW_REQUIRED");
+  assert.equal(result.result.reason, "SELFIE_NOT_PROVIDED");
+  assert.equal(result.result.identityMatch, true);
+  assert.equal(result.result.faceDistance, null);
+  assert.equal(
+    decideIdentity({ ...noSelfie, identity_code: "0000000002" }, profile, user, true).status,
+    "REJECTED",
+  );
 });

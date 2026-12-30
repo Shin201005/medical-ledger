@@ -144,7 +144,7 @@ def test_two_inputs_group_into_same_seventeen_actions_and_distance_separate(monk
     assert steps[16]['metrics'] == {'similar': True}
     assert 'distance' not in steps[16]['metrics']
     assert steps[15]['operation'].startswith('distance =')
-    assert steps[16]['operation'] == 'similar = distance < 0.45'
+    assert steps[16]['operation'] == 'similar = distance < 0.55'
 
 
 @pytest.mark.parametrize('brightness,gamma', [(40, .8), (130, 1.0), (220, 1.2)])

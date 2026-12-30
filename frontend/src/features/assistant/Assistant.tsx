@@ -43,7 +43,7 @@ const helpExamples: Record<string, string[]> = {
 };
 
 function looksClinical(text: string) {
-  // Clinical questions are handled locally and are never sent to the catalog.
+  // Câu hỏi lâm sàng được xử lý cục bộ và không bao giờ gửi sang danh mục sản phẩm.
   return /\b(chan doan|trieu chung|dieu tri|lieu dung|nen uong|nen dung|uong thuoc gi|dung thuoc gi|thuoc gi (cho|tri|chua)|thuoc (tri|chua)|bi .+ (uong|dung) gi)\b/.test(
     normalizeQuestion(text),
   );
@@ -83,7 +83,7 @@ async function findProducts(
     };
   }
 
-  // Reuse the catalog lookup. The API enforces role, organization and matching rules.
+  // Dùng lại API tra cứu danh mục; backend tự kiểm tra vai trò, cơ sở và quy tắc đối khớp.
   const result = await api<{ matches: { product: Product }[] }>(
     "/products/search-text",
     {

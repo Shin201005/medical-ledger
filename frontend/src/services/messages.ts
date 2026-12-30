@@ -126,6 +126,7 @@ export const messages: Record<string, string> = {
     "Yêu cầu đang chờ quản trị viên xét duyệt. Bạn chưa cần gửi lại.",
   EKYC_ATTEMPTS_LOCKED:
     "Bạn đã vượt quá 5 lần định danh không đạt. Vui lòng liên hệ quản trị viên.",
+  CARD_REQUIRED: "Vui lòng chọn ảnh thẻ BHYT / CCCD trước khi gửi.",
   CARD_AND_SELFIE_REQUIRED:
     "Vui lòng chọn ảnh thẻ và chụp selfie trước khi gửi.",
   QUEUE_UNAVAILABLE: "Hàng đợi định danh đang gián đoạn. Vui lòng thử lại sau.",
@@ -225,6 +226,8 @@ Object.assign(messages, {
     "Không đọc được ảnh đầu vào. Hãy chụp lại ảnh rõ nét và đủ sáng.",
   ONE_FACE_REQUIRED_OR_CARD_WITHOUT_PORTRAIT:
     "Cần một khuôn mặt rõ trên mỗi ảnh. Thẻ không có ảnh chân dung cần đối chiếu thủ công.",
+  SELFIE_NOT_PROVIDED:
+    "Không gửi ảnh selfie; yêu cầu chỉ đối chiếu thông tin thẻ và chuyển quản trị viên xét duyệt thủ công.",
   LOW_SIMILARITY: "Khuôn mặt chưa khớp. Hãy chụp lại ở nơi đủ sáng.",
   REVIEW_REQUIRED: "Đang chờ quản trị viên đối chiếu và xét duyệt.",
   PROCESSING_UNAVAILABLE_OR_EXPIRED:
@@ -263,7 +266,7 @@ export function friendlyError(value: unknown): string {
     return messages.NETWORK_ERROR;
   if (/^[A-Z][A-Z0-9_]+$/.test(text) || !text)
     return "Không thể hoàn tất thao tác. Vui lòng thử lại hoặc liên hệ quản trị viên.";
-  // UI-authored Vietnamese messages are safe; provider diagnostics are not shown verbatim.
+  // Thông báo tiếng Việt do UI tự viết là an toàn; không hiển thị nguyên văn lỗi nội bộ từ thư viện ngoài.
   if (/[À-ỹ]/.test(text) && text.length < 500) return text;
   return "Không thể hoàn tất thao tác. Vui lòng kiểm tra dữ liệu, kết nối và thử lại.";
 }

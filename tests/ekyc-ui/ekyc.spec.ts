@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-// Browser regression only: synthetic camera + explicit API test doubles; no AI success is claimed.
+// Chỉ kiểm thử hồi quy giao diện trình duyệt: camera giả lập + API mock tường minh, không khẳng định kết quả AI.
 const user = {
   id: "00000000-0000-4000-8000-000000000001",
   name: "Synthetic eKYC test",
@@ -12,7 +12,11 @@ const user = {
 const job = { id: "00000000-0000-4000-8000-000000000002", status: "QUEUED" };
 async function setup(
   page: Page,
-  options: { rejectFirst?: boolean; refreshFails?: boolean } = {},
+  options: {
+    rejectFirst?: boolean;
+    refreshFails?: boolean;
+    expectSelfie?: boolean;
+  } = {},
 ) {
   let posts = 0;
   await page.route("**/api/v1/**", async (route) => {
@@ -37,7 +41,9 @@ async function setup(
         "multipart/form-data",
       );
       const body = request.postDataBuffer()!.toString("latin1");
-      expect(body).toContain('name="selfie"; filename="selfie.jpg"');
+      if (options.expectSelfie !== false)
+        expect(body).toContain('name="selfie"; filename="selfie.jpg"');
+      else expect(body).not.toContain('name="selfie"');
       expect(body).toContain('name="card"');
       if (options.rejectFirst && posts === 1)
         return route.fulfill({
@@ -97,8 +103,28 @@ test("accepted upload shows confirmation instead of claiming no selfie and preve
     "Đã gửi yêu cầu định danh.",
   );
   await expect(page.getByRole("status")).toContainText(job.id);
-  await expect(page.getByText("Chưa chụp selfie", { exact: true })).toHaveCount(
-    0,
+  await expect(
+    page.getByText("Chưa chụp selfie (không bắt buộc)", { exact: true }),
+  ).toHaveCount(0);
+  await expect(send).toBeDisabled();
+  expect(posts()).toBe(1);
+});
+test("card-only upload submits without selfie", async ({ page }) => {
+  const posts = await setup(page, { expectSelfie: false });
+  const send = page.getByRole("button", {
+    name: "Gửi yêu cầu định danh",
+    exact: true,
+  });
+  await expect(send).toBeDisabled();
+  await page.getByLabel("Ảnh thẻ BHYT / CCCD").setInputFiles({
+    name: "synthetic.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("synthetic card fixture - API intercepted"),
+  });
+  await expect(send).toBeEnabled();
+  await send.click();
+  await expect(page.getByRole("status")).toContainText(
+    "Đã gửi yêu cầu định danh.",
   );
   await expect(send).toBeDisabled();
   expect(posts()).toBe(1);

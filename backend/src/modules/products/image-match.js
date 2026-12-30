@@ -1,4 +1,4 @@
-// Search suggestions only; strength conflicts are never silently corrected.
+// Chỉ gợi ý tìm kiếm; không tự động bỏ qua xung đột hàm lượng.
 export const normalize = (value) =>
   String(value || "")
     .normalize("NFD")

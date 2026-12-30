@@ -88,7 +88,7 @@ async function findUserById(id) {
   return User.findByPk(id);
 }
 
-// Lock the user and invalidate every session atomically, including this session.
+// Khóa tài khoản và thu hồi toàn bộ phiên trong cùng transaction, kể cả phiên hiện tại.
 export async function changePassword(userId, input) {
   return db.transaction(async (transaction) => {
     const user = await User.findByPk(userId, {

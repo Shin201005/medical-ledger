@@ -42,8 +42,8 @@ const nextTerm =
   /\b(buoc tiep theo|buoc sau|lam gi tiep|lam tiep gi|tiep theo(?: lam gi)?|next step|do next|what next)\b/;
 const locationQuestion = /\b(o dau|where (?:can|do) i)\b/;
 
-// Strip the parts of supported question forms that are not part of the title.
-// The original slice keeps Vietnamese accents for backend title search.
+// Bỏ phần mẫu câu hỏi hỗ trợ không thuộc tiêu đề hồ sơ.
+// Giữ nguyên lát cắt gốc có dấu tiếng Việt để backend tìm theo tiêu đề.
 function recordTitle(question: string, normalized: string) {
   const quoted = question.match(/["“«]([^"”»]+)["”»]/);
   if (quoted) return quoted[1].trim();
@@ -90,7 +90,7 @@ export function parseRecordRequest(
   const isStatus = statusTerm.test(normalized);
   const isNext =
     nextTerm.test(normalized) || /\bcho ky(?: thi)? lam gi\b/.test(normalized);
-  // Where-to-find questions stay in the ordinary how-to guide.
+  // Câu hỏi về vị trí chức năng đi theo luồng hướng dẫn sử dụng thông thường.
   if (
     !id &&
     (locationQuestion.test(normalized) ||
@@ -197,7 +197,7 @@ export async function lookUpRecord(
   const normalizedTitle = title && normalizeQuestion(title);
   const q = title ? `?${new URLSearchParams({ q: title })}` : "";
   let records = (await api<RecordInfo[]>(`/records${q}`)).filter(belongsToUser);
-  // Let a short unaccented question also match titles in the recent scoped list.
+  // Cho phép câu hỏi ngắn không dấu khớp tiêu đề trong danh sách hồ sơ gần đây thuộc phạm vi.
   if (!records.length && normalizedTitle) {
     records = (await api<RecordInfo[]>("/records")).filter(
       (record) =>

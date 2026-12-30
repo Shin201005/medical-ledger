@@ -25,7 +25,7 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string) {
       }
       if (line) lines.push(line);
       line = "";
-      // Even a long uninterrupted string must fit between the margins.
+      // Chuỗi dài không có khoảng trắng vẫn phải tự ngắt gọn trong lề trang.
       for (const character of word) {
         if (ctx.measureText(line + character).width > maxWidth) {
           lines.push(line);
@@ -74,7 +74,7 @@ function renderReport(report: ExamReport) {
 
   for (let start = 0; start < lines.length;) {
     let end = Math.min(start + pageLineLimit, lines.length);
-    // Keep a section heading with its first line.
+    // Giữ tiêu đề mục đi liền với dòng nội dung đầu tiên của mục đó.
     if (end < lines.length && lines[end - 1].heading) end--;
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, width, height);
@@ -88,7 +88,7 @@ function renderReport(report: ExamReport) {
     }
     ctx.font = `24px ${font}`;
     ctx.fillText(`Trang ${pages.length + 1}`, margin, footerBaseline);
-    // Capture this page before the canvas is redrawn.
+    // Chụp lại trang hiện tại trước khi xóa và vẽ lại canvas.
     pages.push(canvas.toDataURL("image/jpeg", 0.9));
     start = end;
   }
@@ -153,13 +153,13 @@ function decodeJpeg(dataUrl: string) {
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }
 
-/** Build an A4 PDF from the rendered pages, keeping Vietnamese glyphs as drawn by the browser. */
+/** Tạo tệp PDF khổ A4 từ các trang đã vẽ, giữ nguyên chữ tiếng Việt theo hiển thị trình duyệt. */
 export async function createExamPdf(report: ExamReport, attachment?: File) {
   const parts: BlobPart[] = [];
   const offsets = [0];
   let length = 0;
 
-  // All PDF syntax below is ASCII. The JPEG bytes are kept as a separate binary part.
+  // Toàn bộ cú pháp PDF bên dưới là ASCII; dữ liệu JPEG được giữ riêng ở dạng nhị phân.
   function append(part: string | Blob) {
     parts.push(part);
     length += typeof part === "string" ? part.length : part.size;

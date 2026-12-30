@@ -28,11 +28,20 @@ def extract_identity(card):
         fallback = parse_ocr_detections(engine.readtext(processed, detail=1))
     finally:
         processed.fill(0)
-    return merge_field_passes([original, fallback])
+    merged = merge_field_passes([original, fallback])
+    if all(merged.values()) or getattr(card, 'ndim', 0) != 3 or card.shape[2] < 3:
+        return merged
+    # Kênh đỏ làm mờ watermark/con dấu đỏ nhưng vẫn giữ chữ đen sắc nét.
+    red_channel = card[:, :, 2].copy()
+    try:
+        red_pass = parse_ocr_detections(engine.readtext(red_channel, detail=1))
+    finally:
+        red_channel.fill(0)
+    return merge_field_passes([original, fallback, red_pass])
 
 
 def find_card_face_after_enhancement(recognition, card, card_rgb):
-    """Locate a single portrait on a processed copy, then encode the color original."""
+    """Tìm đúng một ảnh chân dung trên bản đã tăng cường, rồi trích đặc trưng từ ảnh màu gốc."""
     from face_processing import prepare_detection
     from image_steps import fit
 
@@ -48,7 +57,7 @@ def find_card_face_after_enhancement(recognition, card, card_rgb):
         if len(faces) != 1:
             return []
 
-        # The detected box belongs to the smaller image. Map it to the original.
+        # Khung vừa dò thuộc ảnh đã thu nhỏ; quy đổi tọa độ về ảnh gốc.
         top, right, bottom, left = faces[0]
         height, width = card.shape[:2]
         sy, sx = height / source.shape[0], width / source.shape[1]
@@ -71,10 +80,18 @@ def find_card_face_after_enhancement(recognition, card, card_rgb):
         source.fill(0)
 
 
-def verify(card, selfie):
+def verify(card, selfie=None):
+    fields = extract_identity(card)
+    if selfie is None:
+        return {
+            **fields,
+            "face_match": None,
+            "face_distance": None,
+            "reason": "SELFIE_NOT_PROVIDED",
+            "status": "MANUAL_REVIEW_NEEDED",
+        }
     import face_recognition
 
-    fields = extract_identity(card)
     card_rgb = cv2.cvtColor(card, cv2.COLOR_BGR2RGB)
     selfie_rgb = None
     try:
@@ -82,7 +99,7 @@ def verify(card, selfie):
         card_faces = face_recognition.face_encodings(card_rgb)
         selfie_faces = face_recognition.face_encodings(selfie_rgb)
 
-        # Retry only a missing card portrait. Never pick one among multiple faces.
+        # Chỉ thử lại khi chưa thấy ảnh chân dung trên thẻ; không tự chọn một trong nhiều khuôn mặt.
         enhanced_detection = False
         if len(card_faces) == 0 and len(selfie_faces) == 1:
             card_faces = find_card_face_after_enhancement(
@@ -102,10 +119,10 @@ def verify(card, selfie):
         distance = float(face_recognition.face_distance([card_faces[0]], selfie_faces[0])[0])
         return {
             **fields,
-            "face_match": distance < 0.45,
+            "face_match": distance < 0.55,
             "face_distance": round(distance, 4),
             "card_face_enhanced": enhanced_detection,
-            "reason": "REVIEW_REQUIRED" if distance < 0.45 else "LOW_SIMILARITY",
+            "reason": "REVIEW_REQUIRED" if distance < 0.55 else "LOW_SIMILARITY",
             "status": "MANUAL_REVIEW_NEEDED" if enhanced_detection else "REVIEW_REQUIRED",
         }
     finally:

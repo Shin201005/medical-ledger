@@ -9,11 +9,7 @@ import { encrypt } from "../../services/crypto.js";
 import { AppError, assert } from "../../utils/errors.js";
 import { audit } from "../../services/audit.js";
 export async function submit(user, files) {
-  assert(
-    files?.card?.[0] && files?.selfie?.[0],
-    422,
-    "CARD_AND_SELFIE_REQUIRED",
-  );
+  assert(files?.card?.[0], 422, "CARD_REQUIRED");
   const id = randomUUID();
   await db.transaction(async (transaction) => {
     const u = await users.findByPk(user.id, {
@@ -42,7 +38,9 @@ export async function submit(user, files) {
   const bytes = Buffer.from(
     JSON.stringify({
       card: files.card[0].buffer.toString("base64"),
-      selfie: files.selfie[0].buffer.toString("base64"),
+      ...(files.selfie?.[0]
+        ? { selfie: files.selfie[0].buffer.toString("base64") }
+        : {}),
     }),
   );
   try {

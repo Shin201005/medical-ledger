@@ -18,7 +18,7 @@ class Steps:
         self.total_bytes=0
 
     def add(self,title,image,explanation,operation,parameters=None,parents=None,metrics=None):
-        # Explanatory PNGs are bounded, and never written to disk or storage services.
+        # Ảnh PNG minh họa được giới hạn kích thước và không bao giờ ghi ra đĩa hay lưu trữ ngoài.
         height,width=image.shape[:2]
         if max(height,width)>640:
             image=cv2.resize(image,(round(width*640/max(height,width)),round(height*640/max(height,width))))

@@ -1,4 +1,4 @@
-"""Local opt-in diagnosis. No API, no face verification, no DB writes or auto approval."""
+"""Công cụ chẩn đoán cục bộ tùy chọn. Không gọi API, không so khớp mặt, không ghi DB hay tự duyệt."""
 import argparse
 import json
 import os
@@ -34,7 +34,7 @@ def run():
                 report['fields']=fields
                 report['detections']=[{'text':text,'confidence':round(float(conf),4),'bbox':[[round(float(v),1) for v in p] for p in box]} for box,text,conf in detections[:100]]
             reports.append(report)
-        # Mirrors runtime early return: fallback only if original missed a field.
+        # Phản ánh đúng luồng chạy thật: chỉ dùng lượt dự phòng khi ảnh gốc thiếu trường.
         runtime=passes[0] if all(passes[0].values()) else merge_field_passes(passes)
         result={'pipeline':OCR_PIPELINE_VERSION,'model_files':len(list(Path(os.getenv('OCR_MODEL_DIR','/models')).glob('*.pth'))),
                 'passes':reports,'runtime_identity_code':runtime['identity_code'] if args.show_text else mask(runtime['identity_code']),

@@ -189,6 +189,6 @@ def compare_vectors(first, second):
     distance = float(np.linalg.norm(first - second))
     if not np.isfinite(distance):
         raise RuntimeError('IMAGE_LAB_FACE_MODEL_UNAVAILABLE')
-    # Nội bộ: so với ngưỡng 0.45 để đưa ra gợi ý đối chiếu.
-    similar = distance < 0.45
+    # Nội bộ: so với ngưỡng 0.55 để đưa ra gợi ý đối chiếu.
+    similar = distance < 0.55
     return distance, similar

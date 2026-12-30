@@ -27,17 +27,20 @@ async def limited(file: UploadFile, maximum=10*1024*1024):
 
 @app.get('/health')
 def health():
-    # Liveness only; OCR model readiness is separate.
+    # Chỉ kiểm tra trạng thái sống; việc sẵn sàng model OCR kiểm tra riêng.
     models=Path(os.getenv('OCR_MODEL_DIR', '/models'))
     ready=bool(importlib.util.find_spec('easyocr') and importlib.util.find_spec('face_recognition') and models.exists() and list(models.glob('*.pth')))
     return {'status':'UP','inferenceReady':ready,'ocr_models':models.exists()}
 
 @app.post('/api/medical-ekyc/verify', dependencies=[Depends(authorized)])
-async def ekyc(card: UploadFile = File(...), selfie: UploadFile = File(...)):
+async def ekyc(card: UploadFile = File(...), selfie: UploadFile | None = File(None)):
     card_bytes = selfie_bytes = card_image = selfie_image = None
     try:
-        card_bytes, selfie_bytes = await limited(card), await limited(selfie)
-        card_image, selfie_image = decode(card_bytes), decode(selfie_bytes)
+        card_bytes = await limited(card)
+        card_image = decode(card_bytes)
+        if selfie is not None:
+            selfie_bytes = await limited(selfie)
+            selfie_image = decode(selfie_bytes)
         from identity import verify
         return await run_in_threadpool(verify, card_image, selfie_image)
     except ValueError as e: raise HTTPException(422, str(e))
@@ -100,7 +103,7 @@ async def image_lab_process(mechanism: str = Form(...), file: UploadFile = File(
             raise HTTPException(422, 'IMAGE_LAB_MECHANISM_INVALID')
         if reference is not None and mechanism != 'face':
             raise HTTPException(422, 'IMAGE_LAB_REFERENCE_NOT_ALLOWED')
-        # Bound decoded image memory as well as concurrent CPU work.
+        # Giới hạn đồng thời bộ nhớ ảnh giải mã và tác vụ CPU chạy song song.
         async with _image_lab_slots:
             image = decode(await limited(file, 5*1024*1024))
             if reference is not None:

@@ -2,8 +2,8 @@ import { Router } from "express";
 import { z } from "zod";
 import { assert, ok } from "../../utils/errors.js";
 
-// Deliberately vulnerable mode is confined to synthetic, per-user RAM fixtures.
-// Never import business models or call blockchain/storage services here.
+// Chế độ cố ý bỏ kiểm tra quyền chỉ giới hạn trong dữ liệu giả theo từng user ở RAM.
+// Tuyệt đối không import model nghiệp vụ hay gọi dịch vụ blockchain/lưu trữ tại đây.
 export function demoConfig(source = process.env) {
   for (const key of ["DEMO_AUTHZ_ENABLED", "DEMO_AUTHZ_ENFORCED"]) {
     if (source[key] !== undefined && !["true", "false"].includes(source[key]))
@@ -34,7 +34,7 @@ export function createAuthorizationDemo(config = demoConfig()) {
   });
   function state(actor) {
     if (!sandboxes.has(actor.id)) {
-      // Bound memory; fixtures are disposable and may be reset/evicted.
+      // Giới hạn bộ nhớ; dữ liệu mẫu là tạm thời và có thể được đặt lại hoặc xóa bớt.
       if (sandboxes.size >= 100) sandboxes.delete(sandboxes.keys().next().value);
       sandboxes.set(actor.id, fresh(actor));
     }

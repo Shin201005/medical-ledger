@@ -1,4 +1,4 @@
-"""Read product labels with the existing EasyOCR reader; never infer dosage."""
+"""Đọc nhãn sản phẩm bằng EasyOCR sẵn có; không suy luận liều dùng."""
 import math
 
 def format_lines(lines):

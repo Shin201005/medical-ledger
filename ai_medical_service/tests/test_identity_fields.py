@@ -40,7 +40,7 @@ def test_weak_cell_rejects_whole_code_without_lowering_threshold():
     from identity_fields import parse_ocr_detections
     cells=[detection(t,i*60,confidence=.65 if t=='4' else .99) for i,t in enumerate(['DN','4','01','012','345','6789'])]
     assert parse_ocr_detections(cells)['identity_code'] is None
-    # Wrong, but confidently read digit is not replaced with registered data.
+    # Chữ số đọc sai nhưng độ tin cậy cao không được thay bằng dữ liệu đã đăng ký.
     cells=[detection(t,i*60) for i,t in enumerate(['DN','5','01','012','345','6789'])]
     assert parse_ocr_detections(cells)['identity_code']=='DN5010123456789'
 
@@ -58,7 +58,7 @@ def test_weak_label_does_not_discard_strong_code_or_name():
     result=parse_ocr_detections(cells)
     assert result['identity_code']=='DN4010123456789'
     assert result['full_name']=='Nguyễn Minh Khoa'
-    # A weak prefix/digit is data, never an ignorable label.
+    # Tiền tố/chữ số yếu vẫn là dữ liệu, không phải nhãn có thể bỏ qua.
     assert parse_ocr_detections([detection('DN',0,confidence=.3),detection('4010123456789',100)])['identity_code'] is None
     assert parse_ocr_detections([detection('Mã số: DN4010123456789',0,confidence=.3)])['identity_code'] is None
 
@@ -69,3 +69,17 @@ def test_multiple_processing_passes_do_not_resolve_conflicting_digits():
     b={'identity_code':None,'full_name':'Nguyễn Minh Khoa','birth_date':'2002-08-15'}
     result=merge_field_passes([a,b]);assert result['identity_code']==a['identity_code'];assert result['full_name']==b['full_name']
     assert merge_field_passes([a,{**b,'identity_code':'DN5010123456789'}])['identity_code'] is None
+
+
+def test_right_side_weak_field_and_watermark_do_not_corrupt_name_or_birth_date():
+    from identity_fields import parse_ocr_detections
+    cells = [
+        ([[581, 519], [1101, 519], [1101, 583], [581, 583]], 'Họ và tên: TRẦN THỊ DEMO', 0.70),
+        ([[1340, 495], [1460, 495], [1460, 610], [1340, 610]], 'GIÁ', 0.85),
+        ([[582, 587], [948, 587], [948, 644], [582, 644]], 'Ngày sinh: 20/05/2001', 0.77),
+        ([[1085, 589], [1297, 589], [1297, 631], [1085, 631]], 'Giới tính: Nữ', 0.60),
+        ([[1287, 573], [1395, 573], [1395, 659], [1287, 659]], 'c6', 0.10),
+    ]
+    result = parse_ocr_detections(cells)
+    assert result['full_name'] == 'TRẦN THỊ DEMO'
+    assert result['birth_date'] == '2001-05-20'

@@ -154,7 +154,7 @@ export async function linkWallet(actor, session, input) {
       422,
       "WALLET_CHALLENGE_INVALID",
     );
-    // Bind challenge to current configured network/contract, including same-chain deployment changes.
+    // Gắn challenge với mạng và contract đang cấu hình, kể cả khi thay deployment cùng chain.
     assert(
       c.message.includes(`Chain ID: ${env.chainId}\nContract: ${address()}\n`),
       422,
@@ -179,7 +179,7 @@ export async function linkWallet(actor, session, input) {
     );
     await permitted(user, c.wallet, transaction);
     await user.update({ wallet: c.wallet }, { transaction });
-    // Consume this nonce and revoke sessions. Other challenges are bound to revoked sessions.
+    // Tiêu thụ nonce này và thu hồi các phiên; các challenge khác gắn với phiên cũ sẽ vô hiệu.
     await c.update({ usedAt: new Date() }, { transaction });
     await Session.destroy({ where: { userId: user.id }, transaction });
     await audit(user.id, "WALLET_LINKED", null, "OK", transaction);

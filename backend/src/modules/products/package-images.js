@@ -59,7 +59,7 @@ export async function save(actor, id, file) {
   await get(actor, id);
   const result = await describe(file);
   await db.transaction(async (transaction) => {
-    // Recheck and lock the product after inference, to serialize edits/deletion.
+    // Kiểm tra lại và khóa bản ghi sản phẩm sau suy luận để tuần tự hóa thao tác sửa/xóa.
     const product = await MedicalProduct.findOne({
       where: { ...listWhere(actor, {}), id },
       transaction,

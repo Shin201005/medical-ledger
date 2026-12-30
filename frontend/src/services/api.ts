@@ -72,7 +72,7 @@ async function failure(response: Response): Promise<never> {
     requestId: payload.requestId,
   });
 }
-// One refresh attempt per request, including downloads and multipart uploads.
+// Chỉ thử làm mới phiên tối đa một lần cho mỗi request, kể cả tải tệp và upload multipart.
 export async function authenticatedFetch(
   path: string,
   options: RequestInit = {},

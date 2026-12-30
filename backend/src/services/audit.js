@@ -128,7 +128,7 @@ export async function flushAudit(
         original.eventHash = r.eventHash;
         original.eventSignature = r.eventSignature;
       }
-      // Old Cassandra rows may be unsigned. Never silently overwrite a conflicting row.
+      // Các dòng Cassandra cũ có thể chưa ký; không âm thầm ghi đè khi phát hiện dòng xung đột.
       if (
         !validAudit(original, process.env.AUDIT_SIGNING_KEY) ||
         original.eventHash !== r.eventHash

@@ -92,14 +92,20 @@ function App() {
               <Route path="/verify" element={<Verify />} />
               <Route element={<ProtectedRoute />}>
                 <Route index element={<Dashboard />} />
-                <Route path="records" element={<Records />} />
                 <Route
                   path="assistant"
                   element={
                     <Navigate to="/" replace state={{ openAssistant: true }} />
                   }
                 />
-                <Route path="records/:id" element={<RecordDetail />} />
+                <Route
+                  element={
+                    <ProtectedRoute roles={["ISSUER", "HOLDER", "MANAGER"]} />
+                  }
+                >
+                  <Route path="records" element={<Records />} />
+                  <Route path="records/:id" element={<RecordDetail />} />
+                </Route>
                 <Route path="transactions" element={<Transactions />} />
                 <Route path="image-lab" element={<ImageLab />} />
                 <Route

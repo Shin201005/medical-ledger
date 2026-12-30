@@ -15,12 +15,14 @@ export function Ekyc() {
   const { user, reload } = useSession();
   const [jobs, setJobs] = useState<any[]>([]),
     [selfie, setSelfie] = useState<Blob>(),
+    [hasCard, setHasCard] = useState(false),
     [submittedId, setSubmittedId] = useState<string>(),
     [refreshWarning, setRefreshWarning] = useState(false),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const video = useRef<HTMLVideoElement>(null),
-    stream = useRef<MediaStream>();
+    stream = useRef<MediaStream>(),
+    formRef = useRef<HTMLFormElement>(null);
   const load = () => api<any[]>("/ekyc").then(setJobs);
   useEffect(() => {
     load().catch((e) => setError(e.message));
@@ -36,7 +38,7 @@ export function Ekyc() {
         description={
           user?.role === "ADMIN"
             ? "Xem kết quả đối chiếu để xét duyệt yêu cầu định danh."
-            : "Gửi ảnh thẻ và selfie để đối chiếu. Dùng ảnh giả khi demo."
+            : "Gửi ảnh thẻ để đối chiếu (ảnh selfie không bắt buộc). Dùng ảnh giả khi demo."
         }
       />
       <ErrorBox error={error} />
@@ -87,7 +89,7 @@ export function Ekyc() {
           {submittedId ? (
             <div role="status" className="notice">
               <p>
-                Đã gửi yêu cầu định danh. Ảnh selfie tạm đã được xóa khỏi giao
+                Đã gửi yêu cầu định danh. Ảnh tạm (nếu có) đã được xóa khỏi giao
                 diện.
               </p>
               <small>Mã yêu cầu: {submittedId}</small>
@@ -104,20 +106,19 @@ export function Ekyc() {
             </div>
           ) : (
             <p>
-              {selfie ? "Đã chụp selfie — sẵn sàng gửi" : "Chưa chụp selfie"}
+              {selfie
+                ? "Đã chụp selfie — sẵn sàng gửi"
+                : "Chưa chụp selfie (không bắt buộc)"}
             </p>
           )}
           <form
+            ref={formRef}
             onSubmit={async (e) => {
               e.preventDefault();
               if (busy) return;
               setError("");
-              if (!selfie) {
-                setError("Hãy chụp selfie trước");
-                return;
-              }
               const data = new FormData(e.currentTarget);
-              data.append("selfie", selfie, "selfie.jpg");
+              if (selfie) data.append("selfie", selfie, "selfie.jpg");
               setBusy(true);
               try {
                 const job = await api<{ id: string; status: string }>("/ekyc", {
@@ -131,6 +132,8 @@ export function Ekyc() {
                   ...current.filter((item) => item.id !== job.id),
                 ]);
                 setSelfie(undefined);
+                setHasCard(false);
+                formRef.current?.reset();
                 const refreshed = await Promise.allSettled([load(), reload()]);
                 setRefreshWarning(
                   refreshed.some((result) => result.status === "rejected"),
@@ -148,8 +151,14 @@ export function Ekyc() {
               type="file"
               accept="image/png,image/jpeg"
               required
+              onChange={(e) => {
+                setHasCard(Boolean(e.currentTarget.files?.length));
+                setSubmittedId(undefined);
+                setRefreshWarning(false);
+                setError("");
+              }}
             />
-            <button disabled={busy || !selfie}>
+            <button disabled={busy || !hasCard}>
               {busy ? "Đang gửi…" : "Gửi yêu cầu định danh"}
             </button>
           </form>
@@ -194,7 +203,7 @@ export function Ekyc() {
                 {typeof j.result.faceDistance === "number" && (
                   <p>
                     Khoảng cách khuôn mặt: {j.result.faceDistance.toFixed(4)}{" "}
-                    (ngưỡng hỗ trợ: dưới 0.45)
+                    (ngưỡng hỗ trợ: dưới 0.55)
                   </p>
                 )}
                 {j.result.reviewReason && (

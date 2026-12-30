@@ -48,7 +48,8 @@ export async function prepare(u, p) {
     assert(
       target?.wallet &&
         ["ISSUER", "MANAGER"].includes(target.role) &&
-        target.organizationId,
+        target.organizationId &&
+        (p.kind === "WHITELIST" && p.enabled === false ? true : target.active),
       422,
       "INVALID_WHITELIST_TARGET",
     );
@@ -69,6 +70,7 @@ export async function prepare(u, p) {
     if (p.kind === "ISSUE") {
       assert(
         u.role === "ISSUER" &&
+          u.organizationId &&
           u.organizationId === record.organizationId &&
           u.id === record.issuerId,
         403,
@@ -108,9 +110,10 @@ export async function prepare(u, p) {
       const { Profile } = await import("../../config/db.js");
       if (p.kind === "GRANT")
         assert(
-          await Profile.findOne({
-            where: { userId: target.id, kind: "DOCTOR" },
-          }),
+          ["HOLDER", "ISSUER"].includes(target.role) &&
+            (await Profile.findOne({
+              where: { userId: target.id, kind: "DOCTOR" },
+            })),
           422,
           "DOCTOR_REQUIRED",
         );
@@ -138,7 +141,7 @@ export async function prepare(u, p) {
   const to = record?.metadata?.chainContract || address();
   const data = iface.encodeFunctionData(method, args);
   const op = await db.transaction(async (transaction) => {
-    // Serialize preparations for the same actor to avoid duplicate pending signatures.
+    // Tuần tự hóa bước chuẩn bị giao dịch của cùng tài khoản để tránh tạo nhiều chữ ký chờ trùng lặp.
     await User.findByPk(u.id, { transaction, lock: transaction.LOCK.UPDATE });
     const pending = await operations.findOne({
       where: {
@@ -186,22 +189,27 @@ export async function confirm(u, id, txHash) {
     }
     throw error;
   }
-  // Recheck current off-chain authorization; account roles cannot be trusted from preparation time.
+  // Kiểm tra lại quyền off-chain hiện tại; không tin tưởng vai trò tại thời điểm chuẩn bị.
   const p = op.payload;
   const r = op.recordId ? await Record.findByPk(op.recordId) : null;
   if (op.kind === "ISSUE")
     assert(
       u.role === "ISSUER" &&
+        r &&
         r.issuerId === u.id &&
+        u.organizationId &&
         r.organizationId === u.organizationId,
       403,
       "ISSUER_ONLY",
     );
   if (["GRANT", "REVOKE"].includes(op.kind))
-    assert(u.role === "HOLDER" && r.ownerId === u.id, 403, "OWNER_ONLY");
+    assert(u.role === "HOLDER" && r && r.ownerId === u.id, 403, "OWNER_ONLY");
   if (op.kind === "INVALIDATE")
     assert(
-      u.role === "MANAGER" && r.organizationId === u.organizationId,
+      u.role === "MANAGER" &&
+        r &&
+        u.organizationId &&
+        r.organizationId === u.organizationId,
       403,
       "MANAGER_SCOPE_FORBIDDEN",
     );
@@ -209,10 +217,11 @@ export async function confirm(u, id, txHash) {
     assert(u.role === "ADMIN", 403, "ADMIN_ONLY");
   let expiresAt;
   if (["GRANT", "REVOKE"].includes(op.kind)) {
-    const target = await User.findByPk(p.granteeId);
+    // Giải mã địa chỉ ví bác sĩ trực tiếp từ calldata đã xác nhận thay vì đọc ví hiện tại trong DB.
+    const [, doctorWallet] = iface.parseTransaction({ data: op.data }).args;
     const expiry = await registry(op.to).accessConsents(
       codeHash(r.id),
-      target.wallet,
+      doctorWallet,
     );
     expiresAt = new Date(Number(expiry) * 1000);
   }

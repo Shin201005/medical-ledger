@@ -7,7 +7,7 @@ export const columns = [
   "price",
   "description",
 ];
-// RFC4180-style quoted fields, including commas/newlines and escaped quotes.
+// Phân tích trường có dấu ngoặc kép theo kiểu RFC4180, gồm dấu phẩy, xuống dòng và dấu ngoặc kép thoát.
 export function parseCsv(text) {
   const rows = [];
   let row = [],
@@ -53,7 +53,7 @@ export function parseCsv(text) {
   }
   return rows.filter((r) => r.some((v) => v !== ""));
 }
-// Prefix formula-like cells so exported CSV cannot execute spreadsheet formulas.
+// Thêm tiền tố cho ô giống công thức để file CSV xuất ra không thực thi công thức bảng tính.
 function csvCell(value) {
   let s = String(value ?? "");
   if (/^[\s]*[=+\-@\t\r]/.test(s)) s = "'" + s;
@@ -109,7 +109,7 @@ export function importRows(buffer, filename) {
       422,
       "PRODUCT_IMPORT_INVALID",
     );
-    // IDs, timestamps and privileged fields cannot be imported.
+    // Không cho phép nhập ID, mốc thời gian và các trường đặc quyền.
     assert(
       Object.keys(r).every((k) => [...columns, "organizationId"].includes(k)),
       422,

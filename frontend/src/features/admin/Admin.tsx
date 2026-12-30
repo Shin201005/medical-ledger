@@ -351,11 +351,13 @@ export function Admin() {
           <label className="field">
             Tài khoản
             <select name="userId">
-              {users.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name}
-                </option>
-              ))}
+              {users
+                .filter((u) => ["HOLDER", "ISSUER"].includes(u.role))
+                .map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
             </select>
           </label>
           <Field name="license" label="Mã chứng chỉ" required />

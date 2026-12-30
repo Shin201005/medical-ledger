@@ -36,10 +36,10 @@ export function decideIdentity(output, profile, user, autoApprove = false) {
     output.face_match === true &&
     faceDistance !== null &&
     faceDistance >= 0 &&
-    faceDistance < 0.45;
+    faceDistance < 0.55;
   const eligible =
     identityMatch && (faceMatch || output.status === "MANUAL_REVIEW_NEEDED");
-  // Auto approval is opt-in and requires all registered identity fields to match.
+  // Tự động duyệt là tùy chọn bật thêm và yêu cầu toàn bộ trường định danh đã đăng ký phải khớp.
   const approved =
     autoApprove &&
     output.card_face_enhanced !== true &&

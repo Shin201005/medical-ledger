@@ -82,3 +82,27 @@ def test_identity_tries_original_before_threshold_and_merges_missing_fields(monk
     assert images[0] is image and len(images)==2
     assert result=={'identity_code':'DN4010123456789','full_name':'Nguyễn Minh Khoa','birth_date':'2002-08-15'}
     assert np.count_nonzero(images[1])==0
+
+def test_ekyc_verify_allows_card_without_selfie(monkeypatch):
+    import identity
+    monkeypatch.setattr(identity, 'extract_identity', lambda card: {
+        'identity_code': 'DN4010123456789',
+        'full_name': 'Nguyễn Minh Khoa',
+        'birth_date': '2002-08-15',
+    })
+    _, encoded = cv2.imencode('.png', np.full((64, 64, 3), 200, np.uint8))
+    response = client.post(
+        '/api/medical-ekyc/verify',
+        headers=headers,
+        files={'card': ('card.png', encoded.tobytes(), 'image/png')},
+    )
+    assert response.status_code == 200
+    assert response.json() == {
+        'identity_code': 'DN4010123456789',
+        'full_name': 'Nguyễn Minh Khoa',
+        'birth_date': '2002-08-15',
+        'face_match': None,
+        'face_distance': None,
+        'reason': 'SELFIE_NOT_PROVIDED',
+        'status': 'MANUAL_REVIEW_NEEDED',
+    }

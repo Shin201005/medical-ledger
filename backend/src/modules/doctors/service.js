@@ -10,7 +10,9 @@ export async function list(actor) {
   return rows;
 }
 export async function save(actor, input) {
-  assert(await users.findByPk(input.userId), 404, "USER_NOT_FOUND");
+  const target = await users.findByPk(input.userId);
+  assert(target, 404, "USER_NOT_FOUND");
+  assert(["HOLDER", "ISSUER"].includes(target.role), 422, "DOCTOR_REQUIRED");
   const [p] = await profiles.findOrCreate({
     where: { userId: input.userId, kind },
     defaults: { data: input.data },

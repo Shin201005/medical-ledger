@@ -17,7 +17,7 @@ export function medicalCommitment(insuranceId, icd10, cid) {
     422,
     "MEDICAL_BINDING_REQUIRED",
   );
-  // Requirement formula: UTF-8 concatenation BHYT + ICD-10 + encrypted-file CID.
+  // Công thức yêu cầu: nối chuỗi UTF-8 gồm BHYT + ICD-10 + CID tệp mã hóa.
   return keccak256(toUtf8Bytes(insuranceId + icd10 + cid));
 }
 export function privateBinding(insuranceId, icd10, id, keys, keyId) {

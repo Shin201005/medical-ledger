@@ -82,7 +82,6 @@ export function createApp() {
     hospitals,
     records,
     blockchain,
-    verify: verification,
     consent,
     audit,
     ekyc,

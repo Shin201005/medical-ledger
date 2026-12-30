@@ -208,7 +208,7 @@ def process_image(image, mechanism='face', reference=None):
             for rgb, location in pairs:
                 vectors.append(encode_face(recognition, rgb, location))
             distance, similar = compare_vectors(vectors[0], vectors[1])
-            summary.update(comparisonPerformed=True, distance=round(distance, 4), threshold=.45, similar=bool(similar))
+            summary.update(comparisonPerformed=True, distance=round(distance, 4), threshold=.55, similar=bool(similar))
             warnings.append('Đối chiếu học thuật. Chọn cùng một ảnh hai lần không chứng minh độ chính xác thực tế.')
         else:
             comparison_reason = 'Cần hai ảnh, mỗi ảnh có đúng một khuôn mặt.'
@@ -238,8 +238,8 @@ def process_image(image, mechanism='face', reference=None):
             color = (0, 160, 0) if summary['similar'] else (0, 0, 220)
             cv2.rectangle(pair, (0, 0), (pair.shape[1] - 1, pair.shape[0] - 1), color, 3)
             comparison_pictures.append(('Kết quả đối chiếu', pair))
-        steps.add('So với ngưỡng 0.45', 'Khoảng cách dưới 0.45 cho ra gợi ý tương đồng.',
-                  'similar = distance < 0.45', images=comparison_pictures, parents=[distance_step, crop],
+        steps.add('So với ngưỡng 0.55', 'Khoảng cách dưới 0.55 cho ra gợi ý tương đồng.',
+                  'similar = distance < 0.55', images=comparison_pictures, parents=[distance_step, crop],
                   skipped=comparison_reason, metrics={'similar': summary['similar']} if vectors else None)
         return {
             'mechanism': catalog()[0],

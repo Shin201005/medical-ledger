@@ -1,6 +1,6 @@
 import { Interface, id, zeroPadValue } from 'ethers';
-// Narrow compatibility adapter for the observed Sepolia DelegationManager.
-// Other networks, wrappers, batches and execution modes remain rejected.
+// Bộ chuyển đổi tương thích hẹp cho DelegationManager đã ghi nhận trên Sepolia.
+// Mọi mạng, wrapper, batch và chế độ thực thi khác vẫn bị từ chối.
 export const managerAddress = '0xdb9b1e94b5b69df7e401ddbede43491141047db3';
 export const managerInterface = new Interface(['function redeemDelegations(bytes[],bytes32[],bytes[])']);
 const events = new Interface([
@@ -20,7 +20,7 @@ export function delegatedCallMatches(op, tx, receipt, wallet, contractInterface)
   const [contexts,modes,calls]=parsed.args;
   if (contexts.length!==1 || modes.length!==1 || calls.length!==1 || BigInt(modes[0])!==0n) return false;
   const packed=calls[0];
-  // ERC-7579 single execution: packed target(20), value(32), calldata.
+  // Thực thi đơn theo ERC-7579: ghép target (20 byte), value (32 byte), calldata.
   if (packed.length<106 || !equal('0x'+packed.slice(2,42),op.to) || BigInt('0x'+packed.slice(42,106))!==0n || !equal('0x'+packed.slice(106),op.data)) return false;
   const walletTopic=zeroPadValue(wallet,32);
   const proofs=receipt.logs.filter(l=>!l.removed && equal(l.address,managerAddress) && equal(l.topics?.[0],redeemed) && equal(l.topics?.[1],walletTopic) && equal(l.topics?.[2],walletTopic));
@@ -29,7 +29,7 @@ export function delegatedCallMatches(op, tx, receipt, wallet, contractInterface)
   const expected={setHospitalRole:'WHITELIST',setInspectorRole:'WHITELIST',setWalletScope:'SCOPE',issueMedicalRecord:'ISSUE',grantDoctorAccess:'GRANT',revokeDoctorAccess:'REVOKE',invalidateRecord:'INVALIDATE'};
   if(expected[call.name]!==op.kind) return false;
   const logs=receipt.logs.filter(l=>!l.removed && equal(l.address,op.to)).map(l=>{try{return events.parseLog(l);}catch{return null;}}).filter(Boolean);
-  // Reject ambiguous multi-event registry executions rather than accepting a matching subset.
+  // Từ chối giao dịch registry phát sinh nhiều sự kiện gây mơ hồ thay vì chấp nhận một phần khớp.
   if(logs.length!==1) return false;
   const e=logs[0],a=e.args;
   switch(call.name){

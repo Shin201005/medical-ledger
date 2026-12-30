@@ -112,7 +112,7 @@ export function createStorage({
       if (storedProvider === "pinata") return remoteGet(cid);
       if (storedProvider === "local" || provider() === "local")
         return localGet(cid);
-      // Older rows did not save the provider; preserve local files after switching to Pinata.
+      // Bản ghi cũ chưa lưu tên provider; giữ khả năng đọc tệp local sau khi chuyển sang Pinata.
       try {
         return await localGet(cid);
       } catch {

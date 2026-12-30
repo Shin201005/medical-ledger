@@ -101,7 +101,7 @@ export async function update(actor, id, data) {
 }
 export async function bulk(actor, ids, action) {
   return write(async (transaction) => {
-    // All selected IDs must be visible. No partial delete or copy across scopes.
+    // Mọi ID được chọn phải thuộc phạm vi được xem; không xóa hoặc sao chép một phần vượt phạm vi.
     const rows = await Product.findAll({
       where: { ...scope(actor), id: { [Op.in]: ids } },
       transaction,

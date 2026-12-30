@@ -721,7 +721,7 @@ export function Products() {
                           body: form,
                         });
                       } catch (e) {
-                        // The product already exists. Retry must PATCH it, never create a duplicate.
+                        // Sản phẩm đã tồn tại; lần thử lại phải gọi PATCH, không tạo bản ghi trùng.
                         setCurrent(saved);
                         setMode("edit");
                         await load().catch(() => {});

@@ -21,7 +21,7 @@ export async function signOperation(user: User, operation: Operation) {
   const pendingKey = `pending-tx:${user.id}:${operation.id}`;
   const pending = localStorage.getItem(pendingKey);
   if (pending) {
-    // Reconcile an already-broadcast transaction before asking for another signature.
+    // Đối soát giao dịch đã phát lên mạng trước khi yêu cầu người dùng ký giao dịch mới.
     try {
       const result = await api(
         `/blockchain/operations/${operation.id}/confirm`,
@@ -62,7 +62,7 @@ export async function signOperation(user: User, operation: Operation) {
       value: 0,
     });
     hash = tx.hash;
-    // Persist only transaction identifiers; no token or medical content in localStorage.
+    // Chỉ lưu mã nhận diện giao dịch trong localStorage; không lưu token hay nội dung y tế.
     localStorage.setItem(`pending-tx:${user.id}:${operation.id}`, hash);
     await tx.wait();
     const confirmed = await api(

@@ -54,24 +54,30 @@ export async function create(actor, input) {
   });
 }
 export async function list(actor) {
+  // Chặn truy vấn fail-open khi ISSUER chưa được gán organizationId và lọc tài khoản đang hoạt động.
   let where =
     actor.role === "ADMIN"
       ? {}
       : actor.role === "ISSUER"
-        ? {
-            [Op.or]: [
-              { role: "HOLDER", ekycStatus: "APPROVED" },
-              { organizationId: actor.organizationId },
-            ],
-          }
-        : { role: "HOLDER" };
+        ? actor.organizationId
+          ? {
+              [Op.or]: [
+                { role: "HOLDER", active: true, ekycStatus: "APPROVED" },
+                { organizationId: actor.organizationId, active: true },
+              ],
+            }
+          : { role: "HOLDER", active: true, ekycStatus: "APPROVED" }
+        : { role: "HOLDER", active: true };
   if (actor.role === "HOLDER") {
     const doctors = await profiles.findAll({
       where: { kind: "DOCTOR" },
       attributes: ["userId"],
     });
-    where.id = { [Op.in]: doctors.map((d) => d.userId) };
-    delete where.role;
+    where = {
+      id: { [Op.in]: doctors.map((d) => d.userId) },
+      role: { [Op.in]: ["HOLDER", "ISSUER"] },
+      active: true,
+    };
   }
   const result = await users.findAll({
     where,
@@ -239,7 +245,7 @@ export async function patch(actor, id, input, proof = {}) {
         },
         { transaction },
       );
-    // A corrected identity may retry, but retains its security attempt counter.
+    // Thông tin định danh sau khi sửa được phép thử lại nhưng vẫn giữ nguyên bộ đếm số lần thất bại.
     await Session.destroy({ where: { userId: id }, transaction });
     await audit(
       actor.id,
