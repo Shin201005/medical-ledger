@@ -106,3 +106,29 @@ def test_ekyc_verify_allows_card_without_selfie(monkeypatch):
         'reason': 'SELFIE_NOT_PROVIDED',
         'status': 'MANUAL_REVIEW_NEEDED',
     }
+
+
+def test_identity_upscales_small_card_when_single_digit_box_missed(monkeypatch):
+    from types import SimpleNamespace
+    import identity
+    seen_shapes = []
+    small_pass = [
+        ([[0, 40], [250, 40], [250, 60], [0, 60]], 'Họ và tên: Trần Thị Demo', .99),
+        ([[0, 80], [250, 80], [250, 100], [0, 100]], 'Ngày sinh: 20/05/2001', .99),
+    ]
+    upscaled_pass = [
+        ([[i * 60, 0], [i * 60 + 45, 0], [i * 60 + 45, 25], [i * 60, 25]], t, .99)
+        for i, t in enumerate(['Mã số:', 'DN', '4', '01', '01', '23456790'])
+    ]
+    def read(image, **kwargs):
+        seen_shapes.append(image.shape[:2])
+        return upscaled_pass if max(image.shape[:2]) > 400 else small_pass
+    monkeypatch.setattr(identity, 'reader', lambda: SimpleNamespace(readtext=read))
+    image = np.full((240, 360, 3), 200, np.uint8)
+    result = identity.extract_identity(image)
+    assert result == {
+        'identity_code': 'DN4010123456790',
+        'full_name': 'Trần Thị Demo',
+        'birth_date': '2001-05-20',
+    }
+    assert any(max(s) > 400 for s in seen_shapes)

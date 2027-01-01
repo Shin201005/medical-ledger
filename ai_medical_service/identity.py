@@ -28,16 +28,31 @@ def extract_identity(card):
         fallback = parse_ocr_detections(engine.readtext(processed, detail=1))
     finally:
         processed.fill(0)
-    merged = merge_field_passes([original, fallback])
-    if all(merged.values()) or getattr(card, 'ndim', 0) != 3 or card.shape[2] < 3:
+    passes = [original, fallback]
+    merged = merge_field_passes(passes)
+    if all(merged.values()):
+        return merged
+    # Phóng to ảnh nhỏ để EasyOCR không bỏ sót ô đơn ký tự (ví dụ chữ số '4' trên thẻ BHYT).
+    max_side = max(card.shape[:2])
+    if max_side < 1800:
+        scale = min(2.0, 1800.0 / max_side)
+        upscaled = cv2.resize(card, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+        try:
+            passes.append(parse_ocr_detections(engine.readtext(upscaled, detail=1, min_size=10)))
+        finally:
+            upscaled.fill(0)
+        merged = merge_field_passes(passes)
+        if all(merged.values()):
+            return merged
+    if getattr(card, 'ndim', 0) != 3 or card.shape[2] < 3:
         return merged
     # Kênh đỏ làm mờ watermark/con dấu đỏ nhưng vẫn giữ chữ đen sắc nét.
     red_channel = card[:, :, 2].copy()
     try:
-        red_pass = parse_ocr_detections(engine.readtext(red_channel, detail=1))
+        passes.append(parse_ocr_detections(engine.readtext(red_channel, detail=1)))
     finally:
         red_channel.fill(0)
-    return merge_field_passes([original, fallback, red_pass])
+    return merge_field_passes(passes)
 
 
 def find_card_face_after_enhancement(recognition, card, card_rgb):
