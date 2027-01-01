@@ -1,6 +1,8 @@
 # Medical Ledger — Hệ thống quản lý và xác minh hồ sơ y tế
 
-Medical Ledger là project học tập tích hợp quản lý hồ sơ y tế, phân quyền, eKYC, xử lý ảnh, quản lý sản phẩm y tế và xác minh trên blockchain Ethereum Sepolia. Tài liệu này mô tả bản mã nguồn có **lab RBAC/ABAC và bộ đối soát giao dịch MetaMask ủy quyền cập nhật ngày 30/11**, bổ sung dữ liệu test và tài liệu ngày 04/12/2026.
+Medical Ledger là project học tập tích hợp quản lý hồ sơ y tế, phân quyền RBAC/ABAC, eKYC, xử lý ảnh, quản lý sản phẩm y tế, trợ lý tra cứu nội bộ và xác minh trên blockchain Ethereum Sepolia.
+
+- **Link Demo (Google Drive)**: https://drive.google.com/drive/folders/1hFssBoG4xffRmEUiUQCdVDUiiMMHYjjP
 
 Ứng dụng dùng dữ liệu giả để nghiên cứu và demo. Không phải hệ thống chẩn đoán hoặc nền tảng y tế đã được chứng nhận để vận hành với bệnh án thật.
 
@@ -23,7 +25,7 @@ Medical Ledger là project học tập tích hợp quản lý hồ sơ y tế, p
 
 ### Hồ sơ y tế và blockchain
 
-- Tạo bệnh án/xét nghiệm và hồ sơ chứng chỉ hành nghề, lưu tệp PDF/PNG/JPEG.
+- Tạo bệnh án/xét nghiệm và hồ sơ chứng chỉ hành nghề, lưu tệp PDF/PNG/JPEG; hỗ trợ tạo nhanh tệp PDF kết quả khám ngay trên trình duyệt (giữ tiếng Việt, cho phép nhúng ảnh) trước khi mã hóa và phát hành.
 - Mã hóa tệp bằng AES-256-GCM trước khi tải lên IPFS local hoặc Pinata.
 - Phát hành hồ sơ trên Sepolia bằng MetaMask; đối soát giao dịch, chain, ví, contract và calldata.
 - Hồ sơ bệnh án mới neo commitment `keccak256(BHYT/CCCD + ICD-10 + CID)` theo scheme `keccak256-bhyt-icd10-cid-v1`; SHA-256 của bản mã vẫn được giữ để kiểm tra file.
@@ -38,9 +40,9 @@ Medical Ledger là project học tập tích hợp quản lý hồ sơ y tế, p
 
 - Đăng nhập/đăng xuất, đổi mật khẩu, xem/sửa thông tin cá nhân; ADMIN xem và sửa thông tin tài khoản, khóa tài khoản.
 - Liên kết ví bằng signed challenge, kiểm tra ví và mạng tương ứng.
-- OCR thẻ định danh/BHYT, trích xuất thông tin và đối chiếu dữ liệu đăng ký.
-- Đối chiếu ảnh thẻ với selfie thông qua đặc trưng khuôn mặt.
-- Tác vụ eKYC đi qua Redis/BullMQ và worker. Mặc định không tự duyệt; ADMIN duyệt các yêu cầu đủ điều kiện chờ xét thủ công.
+- OCR thẻ định danh/BHYT (ảnh gốc, ngưỡng thích nghi, phóng to ảnh nhỏ cho ô đơn ký tự và kênh đỏ giảm watermark/dấu đỏ), trích xuất thông tin và đối chiếu dữ liệu đăng ký.
+- Ảnh selfie là **tùy chọn**: có thể gửi yêu cầu chỉ với ảnh thẻ để đối chiếu thông tin rồi chuyển ADMIN xét duyệt thủ công, hoặc gửi kèm selfie để đối chiếu đặc trưng khuôn mặt (ngưỡng hỗ trợ `< 0.55`).
+- Tác vụ eKYC đi qua Redis/BullMQ và worker. Mặc định không tự duyệt; yêu cầu không kèm selfie không bao giờ tự duyệt mà luôn chờ ADMIN xét thủ công.
 - Chưa có liveness được kiểm chứng theo chuẩn; kết quả OCR/face chỉ là hỗ trợ nghiên cứu, không phải bảo đảm định danh.
 
 ### Sản phẩm y tế
@@ -60,7 +62,8 @@ Module thuốc/vật tư có mã sản phẩm, tên, số lượng, đơn vị, 
 ### Xử lý ảnh và kịch bản
 
 - Phòng thực hành tập trung cơ chế 15: phát hiện và đối chiếu khuôn mặt. 14 cơ chế độc lập cũ đã bỏ khỏi trang/API thực hành; các phép lọc còn cần cho OCR, X-quang và tìm sản phẩm vẫn được giữ tại module tương ứng.
-- Trang khuôn mặt hiển thị đúng 17 thao tác không tính trùng, ảnh/dữ liệu/model/tọa độ tách thẻ; khoảng cách ở bước 16, kết luận ngưỡng ở bước 17. Hai ảnh được ghép theo cùng thao tác. Bước chưa đủ dữ liệu ghi Chưa thực hiện; không tạo ảnh giả cho thao tác thông tin.
+- Trang khuôn mặt hiển thị **24 bước** xử lý rõ ràng (xoay hướng dự phòng, ảnh xám, Gamma, lọc trung vị, bilateral, histogram, cân bằng histogram, Retinex, CLAHE, Gaussian, làm nét, nạp model Haar, phóng to dò mặt nhỏ, dò/vẽ khung, lấy tọa độ/cắt/chuẩn hóa 160 × 160, tìm mốc mặt, căn chỉnh theo mắt 192 × 192, vector 128 chiều, khoảng cách Euclidean ở bước 23 và so với **ngưỡng `0.55`** ở bước 24). Hai ảnh được ghép theo cùng thao tác; bước chưa đủ dữ liệu ghi Chưa thực hiện.
+- Trợ lý nội bộ (**Trợ lý Medical Ledger**) ở góc màn hình (hoặc `/assistant`): hướng dẫn thao tác theo vai trò, tra cứu trạng thái/bước tiếp theo của hồ sơ trong phạm vi được xem và tìm sản phẩm cho `ADMIN`/`ISSUER`; tự chặn câu hỏi chẩn đoán hoặc kê đơn lâm sàng.
 - Xử lý X-quang hỗ trợ quan sát bằng các phép xử lý ảnh; không chẩn đoán bệnh và không tự nối kết quả vào tệp phát hành.
 - Làm sạch CSV và script Python chuẩn bị hồ sơ qua API; kết quả chuẩn bị chưa đồng nghĩa đã ký/phát hành blockchain.
 - Script vận hành backup, khôi phục, retention và tác vụ định kỳ.
@@ -68,7 +71,7 @@ Module thuốc/vật tư có mã sản phẩm, tên, số lượng, đơn vị, 
 ### Bảo mật và audit
 
 - JWT trong cookie HttpOnly, session trong PostgreSQL; access token 15 phút, session/refresh tối đa 7 ngày theo code hiện tại. Không có cơ chế tự đăng xuất chỉ vì tắt máy.
-- CSRF token + kiểm tra Origin; kiểm tra vai trò và điều kiện dữ liệu tại backend.
+- CSRF token + kiểm tra Origin; kiểm tra vai trò (RBAC) và điều kiện dữ liệu/phạm vi cơ sở (ABAC) tại backend, chặn fail-open khi thiếu `organizationId`, chặn sửa `insuranceId`/`birthDate` vòng qua `/patients` & `/doctors` bỏ qua reset eKYC, và chặn `MANAGER` xem dữ liệu lâm sàng (`/prescriptions`) trước khi ghi log truy cập.
 - Bcrypt, Zod validation, ORM/truy vấn tham số hóa, rate limiting và security headers.
 - Đăng nhập: giới hạn 5 lần thất bại/15 phút theo IP; bộ đếm hiện ở RAM, không phải bộ đếm Redis dùng chung nhiều backend.
 - Audit có SHA-256/HMAC, outbox PostgreSQL, trigger bảo vệ nội dung và chuyển sự kiện sang Cassandra; có công cụ đối chiếu và checkpoint.
@@ -96,7 +99,7 @@ RBAC kiểm tra role; các điều kiện ABAC/ownership kiểm tra cơ sở, ch
 | OCR nhãn/điền form/tìm theo chữ trong ảnh | Không | Có |
 | Tìm bao bì | Không | Có; cần ảnh mẫu/descriptor |
 | eKYC ảnh thẻ và selfie | Gửi/xét không tạo giao dịch | Có; duyệt và liên kết ví là hai việc riêng |
-| Thực hành khuôn mặt 17 thao tác | Không | Python/OpenCV; đối chiếu cần face_recognition |
+| Thực hành khuôn mặt 24 bước | Không | Python/OpenCV; đối chiếu cần face_recognition (ngưỡng 0.55) |
 | Tạo tệp mã hóa/lưu Pinata | Chưa nhất thiết có transaction ở bước upload | Không |
 | Ký phát hành hồ sơ | Ví ISSUER, gas | Không gọi AI để quyết định phát hành |
 | Gán scope, cấp/gỡ whitelist | Ví ADMIN, gas | Không |
@@ -202,6 +205,7 @@ medical-ledger/
 │   │   │   │   ├── service.js
 │   │   │   │   └── validation.js
 │   │   │   ├── demo-authorization/
+│   │   │   │   ├── business-products.js
 │   │   │   │   └── routes.js
 │   │   │   ├── doctors/
 │   │   │   │   ├── controller.js
@@ -292,6 +296,8 @@ medical-ledger/
 │   │   ├── delegated-receipt.test.js
 │   │   ├── demo-authorization-boundary.test.js
 │   │   ├── demo-authorization.test.js
+│   │   ├── demo-business-products-postgres.test.js
+│   │   ├── demo-business-products.test.js
 │   │   ├── ekyc-decision.test.js
 │   │   ├── errors.test.js
 │   │   ├── image-lab.integration.test.js
@@ -307,6 +313,11 @@ medical-ledger/
 │   └── package.json
 ├── frontend/
 │   ├── src/
+│   │   ├── app/
+│   │   │   ├── WorkspaceLayout.tsx
+│   │   │   ├── navigation.ts
+│   │   │   ├── theme.css
+│   │   │   └── workspace.css
 │   │   ├── components/
 │   │   │   ├── Notifications.tsx
 │   │   │   ├── ProtectedRoute.tsx
@@ -314,6 +325,10 @@ medical-ledger/
 │   │   ├── features/
 │   │   │   ├── admin/
 │   │   │   │   └── Admin.tsx
+│   │   │   ├── assistant/
+│   │   │   │   ├── Assistant.tsx
+│   │   │   │   ├── guidance.ts
+│   │   │   │   └── record-lookup.ts
 │   │   │   ├── audit/
 │   │   │   │   └── Audit.tsx
 │   │   │   ├── auth/
@@ -322,6 +337,8 @@ medical-ledger/
 │   │   │   │   ├── LinkWallet.tsx
 │   │   │   │   ├── Login.tsx
 │   │   │   │   └── Session.tsx
+│   │   │   ├── authorization-lab/
+│   │   │   │   └── AuthorizationLab.tsx
 │   │   │   ├── blockchain/
 │   │   │   │   ├── Transactions.tsx
 │   │   │   │   └── wallet.ts
@@ -338,7 +355,8 @@ medical-ledger/
 │   │   │   │   ├── ProductImageSearch.tsx
 │   │   │   │   └── Products.tsx
 │   │   │   ├── records/
-│   │   │   │   └── Records.tsx
+│   │   │   │   ├── Records.tsx
+│   │   │   │   └── exam-pdf.ts
 │   │   │   └── verification/
 │   │   │       └── Verify.tsx
 │   │   ├── services/
@@ -346,7 +364,8 @@ medical-ledger/
 │   │   │   └── messages.ts
 │   │   ├── main.tsx
 │   │   ├── style.css
-│   │   └── vite-env.d.ts
+│   │   ├── vite-env.d.ts
+│   │   └── workspace.css
 │   ├── index.html
 │   ├── package.json
 │   ├── postcss.config.cjs
@@ -423,6 +442,8 @@ medical-ledger/
 ├── tests/
 │   ├── accounts-ui/
 │   │   └── profile.spec.ts
+│   ├── authorization-lab-ui/
+│   │   └── authorization-lab.spec.ts
 │   ├── ekyc-ui/
 │   │   ├── ekyc.spec.ts
 │   │   └── identity-result.spec.ts
@@ -454,7 +475,7 @@ medical-ledger/
 ├── docs/
 │   ├── openapi.json                 # Hợp đồng API, backend đọc khi khởi tạo
 │   ├── seed-test-data/              # Tài khoản/sản phẩm, ảnh/PDF/CSV tổng hợp
-│   ├── face-lab/                    # Hướng dẫn 17 thao tác và kiểm thử
+│   ├── face-lab/                    # Hướng dẫn 24 bước khuôn mặt và kiểm thử
 │   ├── demo-authorization/          # Lab phân quyền, helper Console
 │   ├── delegated-receipt/           # Đối soát giao dịch ủy quyền
 │   └── ...                         # Kiến trúc, bảo mật, kết quả test và tài liệu lịch sử
@@ -471,6 +492,7 @@ medical-ledger/
 ├── package-lock.json
 ├── package.json
 ├── playwright.accounts.config.ts
+├── playwright.authorization-lab.config.ts
 ├── playwright.config.ts
 ├── playwright.ekyc.config.ts
 ├── playwright.image-lab-regression.config.ts
@@ -522,7 +544,7 @@ Tất cả đường dẫn dưới nằm trong `backend/src/`.
 | `modules/products/package-images.js` | Lưu preview/descriptor ảnh mẫu, điều phối tìm bao bì |
 | `modules/products/package-match.js` | Schema descriptor và điểm tương đồng HSV/ORB/dHash |
 | `modules/audit/` | Tra cứu audit, integrity/checkpoint theo quyền |
-| `modules/demo-authorization/routes.js` | Sandbox phân quyền, tách biệt tài nguyên giả khỏi nghiệp vụ |
+| `modules/demo-authorization/` | Lab phân quyền RBAC/ABAC (`business-products.js` cho giao diện ghi bảng `medical_products` thật và `routes.js` cho sandbox RAM) |
 | `services/crypto.js` | AES-GCM, AAD, SHA-256 và kiểm tra giải mã |
 | `services/ipfs.js` | Adapter IPFS/Pinata, upload/đọc bản mã và health |
 | `services/blockchain.js` | ABI, provider, chain health, kiểm tra receipt và canonical block |
@@ -547,8 +569,8 @@ Tất cả đường dẫn dưới nằm trong `backend/src/`.
 | `identity_fields.py` | Chuẩn hóa/trích xuất mã thẻ, họ tên, ngày sinh từ kết quả OCR |
 | `diagnose_identity.py` | Công cụ chẩn đoán thử OCR/field; không tự duyệt tài khoản |
 | `imaging.py` | Decode/kiểm tra ảnh và pipeline hỗ trợ quan sát X-quang |
-| `face_processing.py` | Thuật toán thực hành: phát hiện mặt, mốc, vector và khoảng cách; thao tác 01–17 |
-| `image_lab.py` | Tạo đúng 17 thẻ ảnh/thông tin của trang thực hành; không tự ghi eKYC |
+| `face_processing.py` | Thuật toán thực hành: tiền xử lý, phát hiện mặt, căn chỉnh 192 × 192, vector 128 chiều và đối chiếu ngưỡng 0.55 |
+| `image_lab.py` | Tạo đúng 24 thẻ ảnh/thông tin của trang thực hành khuôn mặt; không tự ghi eKYC |
 | `image_steps.py` | Helper fit/PNG/metadata còn dùng bởi OCR/tìm bao bì |
 | `product_ocr.py` | OCR nhãn để hỗ trợ điền thông tin sản phẩm |
 | `product_search.py` | Các biến thể tiền xử lý/OCR phục vụ tìm sản phẩm theo chữ trong ảnh |
@@ -568,18 +590,20 @@ Tất cả đường dẫn dưới nằm trong `backend/src/`.
 | `/account/password` | `features/auth/ChangePassword.tsx` | Đổi mật khẩu |
 | `/account/wallet` | `features/auth/LinkWallet.tsx` | Liên kết/kiểm tra ví |
 | `/admin` | `features/admin/Admin.tsx` | ADMIN |
-| `/records`, `/records/:id` | `features/records/Records.tsx` | Danh sách/chi tiết theo quyền backend |
+| `/records`, `/records/:id` | `features/records/Records.tsx`, `exam-pdf.ts` | `ISSUER`, `HOLDER`, `MANAGER` theo quyền backend; tạo PDF kết quả khám trên trình duyệt |
 | `/products` | `features/products/Products.tsx` | ADMIN/ISSUER |
 | Trong trang sản phẩm | `features/products/ProductImageSearch.tsx` | Ảnh/chữ OCR để tìm |
 | Trong trang sản phẩm | `features/products/PackageImages.tsx` | Ảnh mẫu và tìm bao bì |
-| `/ekyc` | `features/ekyc/Ekyc.tsx` | HOLDER gửi, ADMIN xem/xét |
+| `/ekyc` | `features/ekyc/Ekyc.tsx` | HOLDER gửi (selfie tùy chọn), ADMIN xem/xét |
 | `/transactions` | `features/blockchain/Transactions.tsx` | Yêu cầu/giao dịch của tài khoản |
 | `/laboratories` | `features/laboratories/Laboratories.tsx` | ISSUER, CSV và X-quang |
-| `/image-lab` | `features/image-lab/ImageLab.tsx` | Các role đã đăng nhập, 17 thao tác khuôn mặt |
+| `/image-lab` | `features/image-lab/ImageLab.tsx` | Các role đã đăng nhập, 24 bước xử lý khuôn mặt |
+| `/authorization-lab` | `features/authorization-lab/AuthorizationLab.tsx` | Các role đã đăng nhập (khi bật `DEMO_AUTHZ_ENABLED=true`) |
+| `/assistant` (widget nổi) | `features/assistant/Assistant.tsx`, `guidance.ts`, `record-lookup.ts` | Các role đã đăng nhập; hướng dẫn, tra cứu hồ sơ/sản phẩm |
 | `/audit` | `features/audit/Audit.tsx` | ADMIN/MANAGER theo phạm vi |
 | `/verify` | `features/verification/Verify.tsx` | Công khai |
 
-- `main.tsx`: layout/menu và định tuyến; `ProtectedRoute.tsx`: chặn route phía frontend.
+- `main.tsx`: định tuyến chính; `app/WorkspaceLayout.tsx` & `app/navigation.ts`: layout/menu theo vai trò; `ProtectedRoute.tsx`: chặn route phía frontend.
 - `features/auth/Session.tsx`: trạng thái phiên/refresh phía client.
 - `features/blockchain/wallet.ts`: yêu cầu MetaMask ký, lưu ID giao dịch đang chờ và gọi confirm; không lưu private key.
 - `services/api.ts`: gửi request, cookie/CSRF và tải file; `services/messages.ts`: lỗi thân thiện.
@@ -874,7 +898,7 @@ Ví dụ Windows:
 OCR_MODEL_DIR=D:/ky1/medical-ledger/.models
 ```
 
-Linux/WSL: tạo `.models`, dùng `pwd` để lấy đường dẫn, ví dụ `/home/TEN_USER/projects/medical-ledger/.models`. Không ghi nguyên `~` hoặc `$PWD` vào `.env`. Thêm `.models/` vào `.gitignore`.
+Linux/WSL: tạo `.models`, dùng `pwd` để lấy đường dẫn, ví dụ `/home/TEN_USER/projects/medical-ledger/.models`. Không ghi nguyên `~` hoặc `$PWD` vào `.env`. Thư mục `.models/` đã được khai báo trong `.gitignore`.
 
 Với Conda, trong terminal đã activate môi trường lấy đường dẫn Python:
 
@@ -985,35 +1009,31 @@ Worker có thể giữ Docker. Backend không cần quyền truy cập filesyste
 
 Phát hành/cấp quyền/thu hồi/scope/whitelist là thao tác có gas. Đọc API, xác minh và tải file không tạo giao dịch trả gas. Pinata/RPC có hạn mức dịch vụ riêng; không bảo đảm miễn phí vô hạn.
 
-### 9.2. Lab RBAC/ABAC trong cùng project
+### 9.2. Lab RBAC/ABAC (`/authorization-lab`)
 
-Lab ở `/api/v1/demo/authorization`, không có trang/menu frontend riêng. Dùng DevTools Console hoặc Postman và helper `docs/demo-authorization/browser-demo.js`.
+Trang `/authorization-lab` gọi endpoint `/api/v1/demo/authorization/business-products/:id`, cho chọn sản phẩm thật và cập nhật trực tiếp tên/số lượng trong bảng `medical_products` để chứng minh rõ tác động khi bật/tắt kiểm tra quyền (endpoint sandbox RAM cũ `/api/v1/demo/authorization` vẫn được giữ cho mục đích kiểm thử API).
 
 ```dotenv
+NODE_ENV=development
 DEMO_AUTHZ_ENABLED=true
 DEMO_AUTHZ_ENFORCED=true
 ```
 
-- `ENFORCED=true`: HOLDER không sửa được admin-settings; ISSUER chỉ sửa được product-a cùng cơ sở, không sửa product-b khác cơ sở.
-- `ENFORCED=false`: cố ý bỏ kiểm tra quyền **chỉ tại lab giả**, cho thấy request trái quyền trả 200.
-- Fixture nằm trong RAM, tách theo user ID, không phải session; restart/reset đưa về mẫu. Không sửa DB sản phẩm, IPFS hoặc chain. Middleware từ chối vẫn có thể ghi security audit.
-- Đăng nhập, CSRF, schema nghiêm ngặt và API nghiệp vụ thật giữ nguyên.
-- Thêm trường `role`/`enforced` vào body bị 422; query `?enforced=false` không thay đổi cờ backend, khi secure vẫn bị 403 theo policy.
-- Nếu bật lab cùng `NODE_ENV=production`, cấu hình ném lỗi, không khởi động app.
+- **`ENFORCED=true`** (đang bảo vệ): `HOLDER` bị chặn `403 DEMO_ROLE_FORBIDDEN`; `ISSUER` chỉ sửa được sản phẩm cùng cơ sở, chọn sản phẩm cơ sở khác bị chặn `403 DEMO_SCOPE_FORBIDDEN`; `ADMIN` sửa được mọi cơ sở.
+- **`ENFORCED=false`** (mô phỏng lỗ hổng): cố ý bỏ kiểm tra role/scope **chỉ tại endpoint Lab**, cho thấy `HOLDER` hoặc `ISSUER` khác cơ sở ghi được vào `medical_products` (`200`, giữ sau F5/restart). Không có reset RAM — muốn khôi phục thì nhập lại giá trị cũ bằng tài khoản có quyền.
+- Các lớp bảo vệ nền luôn giữ nguyên ở cả hai chế độ: JWT, CSRF, Origin, Zod `.strict()` (thêm `role`/`enforced` bị `422`), query `?enforced=false` không tắt được cờ server, và API `/api/v1/products` nghiệp vụ thường không đổi quyền.
+- Lab bị khóa cứng khi `NODE_ENV=production` (backend tự báo lỗi không khởi động).
 
-Sau khi cài code mới:
+Sau mỗi lần đổi cờ trong `.env`, tạo lại container `backend` (vì `restart` không nạp biến môi trường mới):
 
 ```powershell
-docker compose up -d --build backend
-```
-
-Sau mỗi lần đổi cờ `.env`:
-
-```powershell
+# Chế độ Docker Dev:
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --no-deps --force-recreate backend
+# Hoặc Docker thường:
 docker compose up -d --no-deps --force-recreate backend
 ```
 
-`restart` không nạp environment mới. Kết thúc đặt ENABLED=false, ENFORCED=true. Chi tiết: `HUONG_DAN_DEMO_PHAN_QUYEN_21.md` nếu có trong bản bàn giao.
+Kết thúc demo đặt lại `DEMO_AUTHZ_ENABLED=false`, `DEMO_AUTHZ_ENFORCED=true` rồi tạo lại `backend`. Chi tiết từng kịch bản: `docs/demo-authorization/HUONG_DAN_GIAO_DIEN.md`. Kiểm thử UI: `npm.cmd run test:authorization-lab:ui`.
 
 ### 9.3. Bộ dữ liệu test04/12 — không tự gán ví
 
@@ -1080,11 +1100,11 @@ Bằng chứng kiểm thử đã ghi nhận trước đó, không phải cam k�
 
 | Phạm vi | Kết quả đã ghi nhận |
 |---|---|
-| Lab RBAC/ABAC | 13 test đạt; boundary dùng JWT/auth/CSRF thật với DB giả lập |
+| Backend unit tests (gồm RBAC/ABAC, eKYC, sản phẩm, audit, delegated receipt) | 83 PASS, 24 integration SKIP, 0 FAIL |
+| Frontend build (`tsc -b && vite build`) | Build đạt, 0 lỗi |
 | Adapter giao dịch ủy quyền | 28 test đạt, có input giao dịch Sepolia công khai làm fixture |
-| Backend sau adapter | 67 PASS, 23 integration SKIP, 0 FAIL |
 | SQL Injection tập trung | 40 ca đạt trên PostgreSQL riêng; chưa phủ mọi API/import/second-order |
-| Nghiệp vụ thực tế | Người vận hành đã xác nhận luồng PDF giả → Pinata/Sepolia → tải/giải mã trên máy demo |
+| Nghiệp vụ thực tế | Đã xác nhận luồng PDF giả → Pinata/Sepolia → tải/giải mã, eKYC (có/không selfie + OCR thẻ BHYT), audit checkpoint và Lab phân quyền trên máy dev |
 
 Đã test không đồng nghĩa không còn lỗ hổng. Xem log/report trong docs để biết môi trường, mocks và giới hạn từng lần chạy.
 
@@ -1161,29 +1181,3 @@ Các giới hạn chính:
 - Không phải mọi biến thể giao dịch MetaMask/relayer/batch đều được chấp nhận.
 - Chạy không Docker, backup/restore đầy đủ và triển khai mới vẫn cần nghiệm thu theo môi trường.
 
-## Đưa README lên Git
-
-Nếu trước đây bỏ qua Markdown, bỏ dòng `/README.md` khỏi `.gitignore`, hoặc thêm ngoại lệ **sau các rule bỏ qua Markdown**:
-
-```gitignore
-!/README.md
-```
-
-Sau đó ở gốc project:
-
-```powershell
-git add .gitignore README.md
-git diff --cached --stat
-git commit -m "docs: bo sung README mo ta va huong dan chay project"
-git push
-```
-
-Kiểm tra danh sách staged không có `.env`, private key, backup hoặc model. `.gitignore` không tự loại file bí mật đã từng bị Git theo dõi.
-
-
-
-## Demo RBAC/ABAC trên bảng sản phẩm nghiệp vụ (14/12/2026)
-
-Trang `/authorization-lab` cho chọn sản phẩm thật, sửa tên/số lượng trực tiếp vào `medical_products`. Endpoint `/api/v1/demo/authorization/business-products/:id` chỉ bật khi DEMO_AUTHZ_ENABLED=true. ENFORCED=false cố ý bỏ quyền role/scope ở endpoint này; ENFORCED=true chặn HOLDER và yêu cầu ISSUER cùng cơ sở. JWT, CSRF, Origin và schema luôn giữ. API `/products` thường không đổi quyền.
-
-Thay đổi giữ lại sau F5/restart, kiểm tra được trong Sản phẩm y tế hoặc SQL. Không reset RAM; khôi phục bằng cách nhập lại giá trị cũ với tài khoản có quyền. Không sửa mã/cơ sở/giá/ảnh. Lab bị khóa production, mặc định tắt. Hướng dẫn: `docs/demo-authorization/HUONG_DAN_GIAO_DIEN.md`. Bản giao diện RAM trước đó được thay bằng luồng này. Kiểm thử UI: `npm run test:authorization-lab:ui`.
