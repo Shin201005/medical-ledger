@@ -11,14 +11,21 @@ after(async () => { await cass.shutdown(); await db.close(); });
 const id='00000000-0000-4000-8000-000000000001';
 const input={name:'Product changed in business table',quantity:99};
 function fixture() {
- const data={id,code:'MED-001',organizationId:'clinic-b',name:'Paracetamol',quantity:20,unit:'box',updatedAt:'2026-12-14T00:00:00.000Z'};
- const calls={updates:0,audits:0,queries:0};
- const row={...data,toJSON(){return {...data};},async update(change,options){ assert.ok(options.transaction);calls.updates++;Object.assign(data,change);Object.assign(this,change);return this; }};
+ const data={id,code:'MED-001',organizationId:'clinic-b',name:'Paracetamol',quantity:20,unit:'box',price:'10000',description:'',updatedAt:'2026-12-14T00:00:00.000Z'};
+ const calls={updates:0,creates:0,deletes:0,audits:0,queries:0,lastAction:''};
+ const row={...data,toJSON(){return {...data};},async update(change,options){ assert.ok(options.transaction);calls.updates++;Object.assign(data,change);Object.assign(this,change);return this; },async destroy(options){ assert.ok(options.transaction);calls.deletes++;return 1; }};
  const deps={
-  Product:{async findByPk(key,options){calls.queries++;if(options)assert.equal(options.lock,'UPDATE');return key===id?row:null;}, async findAndCountAll(options){calls.queries++;assert.equal(options.limit,50);return {rows:[row],count:1};}},
-  Organization:{async findAll(){return [{id:'clinic-b',name:'Clinic B'}];}},
+  Product:{
+   async findByPk(key,options){calls.queries++;if(options)assert.equal(options.lock,'UPDATE');return key===id?row:null;},
+   async findAndCountAll(options){calls.queries++;assert.equal(options.limit,50);return {rows:[row],count:1};},
+   async create(input,options){assert.ok(options.transaction);calls.creates++;const created={id:'00000000-0000-4000-8000-000000000099',...input,updatedAt:'2026-12-14T00:00:00.000Z',toJSON(){return {...this};}};return created;},
+  },
+  Organization:{
+   async findAll(){return [{id:'clinic-b',name:'Clinic B'}];},
+   async findByPk(orgId){return orgId==='00000000-0000-4000-8000-0000000000bb'?{id:orgId,name:'Clinic B'}:null;},
+  },
   db:{async transaction(fn){return fn({LOCK:{UPDATE:'UPDATE'}});}},
-  async audit(actor,action,record,outcome,transaction){calls.audits++;assert.equal(action,'DEMO_BUSINESS_PRODUCT_UPDATED');assert.ok(transaction);},
+  async audit(actor,action,record,outcome,transaction){calls.audits++;calls.lastAction=action;assert.ok(action.startsWith('DEMO_BUSINESS_PRODUCT_'));assert.ok(transaction);},
  };
  return {data,calls,deps};
 }
@@ -62,4 +69,24 @@ test('metadata list is paginated; invalid id, missing row, and disabled lab do n
  assert.equal((await request(app(f,'HOLDER',false,null,false)).get('/lab/')).status,404);
  assert.equal((await request(app(f,'HOLDER',false,null,false)).patch('/lab/'+id).send(input)).status,404);
  assert.equal(f.calls.queries,before);assert.equal(f.calls.updates,0);
+});
+test('demo create (POST) and soft-delete (DELETE) enforce RBAC/ABAC when enforced=true and allow writes when enforced=false',async()=>{
+ const orgB='00000000-0000-4000-8000-0000000000bb';
+ const createBody={organizationId:orgB,code:'demo-01',name:'Bông băng y tế',quantity:15,unit:'Hộp',price:'25000',description:'Demo'};
+ // HOLDER tạo/xóa bị chặn khi enforced=true, được phép khi enforced=false
+ let f=fixture();
+ assert.equal((await request(app(f,'HOLDER',true,null)).post('/lab/').send(createBody)).status,403);
+ assert.equal((await request(app(f,'HOLDER',true,null)).delete('/lab/'+id)).status,403);
+ assert.equal(f.calls.creates,0);assert.equal(f.calls.deletes,0);
+ assert.equal((await request(app(f,'HOLDER',false,null)).post('/lab/').send(createBody)).status,201);
+ assert.equal((await request(app(f,'HOLDER',false,null)).delete('/lab/'+id)).status,200);
+ assert.equal(f.calls.creates,1);assert.equal(f.calls.deletes,1);
+ // ISSUER khác cơ sở bị chặn ABAC khi enforced=true, cùng cơ sở được phép
+ f=fixture();
+ assert.equal((await request(app(f,'ISSUER',true,'00000000-0000-4000-8000-0000000000aa')).post('/lab/').send(createBody)).status,403);
+ assert.equal((await request(app(f,'ISSUER',true,orgB)).post('/lab/').send(createBody)).status,201);
+ assert.equal((await request(app(f,'ISSUER',true,'clinic-a')).delete('/lab/'+id)).status,403);
+ assert.equal((await request(app(f,'ISSUER',true,'clinic-b')).delete('/lab/'+id)).status,200);
+ // Schema vẫn chặn trường dư khi POST
+ assert.equal((await request(app(f,'ADMIN',false,null)).post('/lab/').send({...createBody,role:'ADMIN'})).status,422);
 });

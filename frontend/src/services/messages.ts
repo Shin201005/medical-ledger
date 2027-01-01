@@ -47,6 +47,10 @@ export const messages: Record<string, string> = {
   PRODUCT_CODE_EXISTS:
     "Mã sản phẩm đã tồn tại trong cơ sở (kể cả bản đã xóa). Hãy dùng mã khác; toàn bộ lượt nhập đã được hủy.",
   PRODUCT_SCOPE_FORBIDDEN: "Bạn chỉ được quản lý sản phẩm của cơ sở mình.",
+  DEMO_ROLE_FORBIDDEN:
+    "Bị chặn bởi RBAC (DEMO_ROLE_FORBIDDEN): vai trò hiện tại không có quyền thêm/sửa/xóa sản phẩm.",
+  DEMO_SCOPE_FORBIDDEN:
+    "Bị chặn bởi ABAC (DEMO_SCOPE_FORBIDDEN): bạn chỉ được thao tác với sản phẩm thuộc cơ sở của mình.",
   PRODUCT_ORGANIZATION_REQUIRED:
     "Tài khoản chưa được gán cơ sở. Hãy liên hệ quản trị viên.",
   PRODUCT_PRICE_INVALID:
