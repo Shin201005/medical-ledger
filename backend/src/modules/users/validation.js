@@ -66,6 +66,18 @@ export const organizationSchema = z
   })
   .strict();
 
+export const adminResetPasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1).max(128),
+    newPassword: passwordSchema,
+    confirmPassword: z.string().min(1).max(128),
+  })
+  .strict()
+  .refine((v) => v.newPassword === v.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "PASSWORD_CONFIRM_MISMATCH",
+  });
+
 export const selfProfileSchema = z
   .object({
     name: z.string().trim().min(1).max(150).optional(),
@@ -75,7 +87,18 @@ export const selfProfileSchema = z
       .email()
       .transform((s) => s.toLowerCase())
       .optional(),
+    insuranceId: z
+      .string()
+      .regex(/^(\d{10}|\d{12}|[A-Z]{2}\d{13})$/)
+      .optional(),
+    birthDate: z.iso.date().optional(),
     currentPassword: z.string().min(1).max(128),
   })
   .strict()
-  .refine((v) => v.name !== undefined || v.email !== undefined);
+  .refine(
+    (v) =>
+      v.name !== undefined ||
+      v.email !== undefined ||
+      v.insuranceId !== undefined ||
+      v.birthDate !== undefined,
+  );

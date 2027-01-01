@@ -142,6 +142,8 @@ export const messages: Record<string, string> = {
     "Hãy gỡ whitelist trên blockchain trước khi khóa hoặc đổi vai trò/phạm vi tài khoản.",
   CANNOT_DISABLE_SELF:
     "Bạn không thể tự thay đổi trạng thái hoặc vai trò của mình tại đây.",
+  ADMIN_PASSWORD_RESET_FORBIDDEN:
+    "Không được cấp lại mật khẩu cho tài khoản quản trị viên (ADMIN).",
   NOT_FOUND: "Không tìm thấy chức năng hoặc tài nguyên được yêu cầu.",
   SERVICE_UNAVAILABLE: "Dịch vụ tạm thời không khả dụng. Vui lòng thử lại sau.",
   INVALID_JSON: "Dữ liệu gửi lên không đúng định dạng JSON.",

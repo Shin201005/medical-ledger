@@ -20,7 +20,10 @@ export function AccountProfile({
   const [account, setAccount] = useState<any>(),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
-    [notice, setNotice] = useState("");
+    [notice, setNotice] = useState(""),
+    [resetBusy, setResetBusy] = useState(false),
+    [resetError, setResetError] = useState(""),
+    [resetNotice, setResetNotice] = useState("");
   const container = useRef<HTMLDivElement>(null);
   const admin = !!targetId;
   const self = !targetId || targetId === user?.id;
@@ -29,6 +32,8 @@ export function AccountProfile({
     setAccount(undefined);
     setError("");
     setNotice("");
+    setResetError("");
+    setResetNotice("");
     api(targetId ? `/users/${targetId}` : "/auth/profile")
       .then((value) => {
         if (alive) {
@@ -89,11 +94,22 @@ export function AccountProfile({
                   body.role = values.role;
                   body.organizationId = values.organizationId || null;
                   body.active = values.active === "true";
-                  if (account.profile) {
-                    if (values.insuranceId)
-                      body.insuranceId = values.insuranceId;
-                    if (values.birthDate) body.birthDate = values.birthDate;
-                  }
+                }
+                if (account.profile || account.role === "HOLDER") {
+                  const insuranceId = String(values.insuranceId || "")
+                    .trim()
+                    .toUpperCase();
+                  const birthDate = String(values.birthDate || "").trim();
+                  if (
+                    insuranceId &&
+                    insuranceId !== (account.profile?.insuranceId || "")
+                  )
+                    body.insuranceId = insuranceId;
+                  if (
+                    birthDate &&
+                    birthDate !== (account.profile?.birthDate || "")
+                  )
+                    body.birthDate = birthDate;
                 }
                 if (!admin) body.currentPassword = values.currentPassword;
                 setBusy(true);
@@ -181,28 +197,31 @@ export function AccountProfile({
                   </label>
                 </>
               )}
-              {account.profile && (
+              {(account.profile || account.role === "HOLDER") && (
                 <>
-                  <p>Hồ sơ nghiệp vụ: {account.profile.kind}</p>
+                  <p>
+                    Hồ sơ nghiệp vụ: {account.profile?.kind || "PATIENT (chưa khởi tạo)"}
+                  </p>
                   <div className="grid2">
                     <Field
                       label="Mã BHYT / CCCD đăng ký"
                       name="insuranceId"
-                      defaultValue={account.profile.insuranceId}
-                      disabled={busy || !editable || !admin || self}
-                      pattern="([0-9]{10}|[0-9]{12}|[A-Z]{2}[0-9]{13})"
+                      defaultValue={account.profile?.insuranceId || ""}
+                      disabled={busy || !editable}
+                      pattern="([0-9]{10}|[0-9]{12}|[A-Za-z]{2}[0-9]{13})"
                     />
                     <Field
                       label="Ngày sinh đăng ký"
                       name="birthDate"
                       type="date"
-                      defaultValue={account.profile.birthDate}
-                      disabled={busy || !editable || !admin || self}
+                      defaultValue={account.profile?.birthDate || ""}
+                      disabled={busy || !editable}
                     />
                   </div>
                   {!admin && (
                     <p className="muted">
-                      Để sửa mã định danh hoặc ngày sinh, liên hệ ADMIN.
+                      Đổi họ tên, mã BHYT/CCCD hoặc ngày sinh sẽ đặt lại eKYC về
+                      chưa xác minh và đăng xuất phiên hiện tại.
                     </p>
                   )}
                 </>
@@ -234,6 +253,89 @@ export function AccountProfile({
           !error && <p>Đang tải tài khoản…</p>
         )}
       </Card>
+      {admin && editable && !self && account && account.role !== "ADMIN" && (
+        <Card title="Cấp lại mật khẩu cho tài khoản">
+          <p className="muted">
+            Thao tác này đặt mật khẩu mới cho tài khoản {account.email}, hủy
+            toàn bộ phiên đăng nhập cũ và ghi nhật ký bảo mật. Không áp dụng cho
+            tài khoản ADMIN.
+          </p>
+          <ErrorBox error={resetError} />
+          {resetNotice && <p role="status">{resetNotice}</p>}
+          <form
+            key={`reset-${account.id}`}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (resetBusy || !targetId) return;
+              const form = e.currentTarget;
+              const values = Object.fromEntries(new FormData(form));
+              const currentPassword = String(values.currentPassword || "");
+              const newPassword = String(values.newPassword || "");
+              const confirmPassword = String(values.confirmPassword || "");
+              if (newPassword !== confirmPassword) {
+                setResetError("Xác nhận mật khẩu mới không khớp.");
+                return;
+              }
+              setResetBusy(true);
+              setResetError("");
+              setResetNotice("");
+              try {
+                await api(`/users/${targetId}/reset-password`, {
+                  method: "POST",
+                  body: JSON.stringify({
+                    currentPassword,
+                    newPassword,
+                    confirmPassword,
+                  }),
+                });
+                form.reset();
+                setResetNotice(
+                  "Đã cấp lại mật khẩu và đăng xuất toàn bộ phiên cũ của tài khoản. Hãy bàn giao mật khẩu tạm qua kênh an toàn và nhắc người dùng đổi lại ngay sau khi đăng nhập.",
+                );
+              } catch (err) {
+                setResetError((err as Error).message);
+              } finally {
+                setResetBusy(false);
+              }
+            }}
+          >
+            <Field
+              label="Mật khẩu hiện tại của ADMIN"
+              name="currentPassword"
+              type="password"
+              required
+              maxLength={128}
+              autoComplete="current-password"
+              disabled={resetBusy}
+            />
+            <div className="grid2">
+              <Field
+                label="Mật khẩu mới (12–72 byte)"
+                name="newPassword"
+                type="password"
+                required
+                minLength={12}
+                maxLength={72}
+                autoComplete="new-password"
+                disabled={resetBusy}
+              />
+              <Field
+                label="Xác nhận mật khẩu mới"
+                name="confirmPassword"
+                type="password"
+                required
+                minLength={12}
+                maxLength={72}
+                autoComplete="new-password"
+                disabled={resetBusy}
+              />
+            </div>
+            <button disabled={resetBusy}>
+              {resetBusy ? "Đang cấp lại…" : "Cấp lại mật khẩu"}
+            </button>
+          </form>
+        </Card>
+      )}
     </div>
   );
 }

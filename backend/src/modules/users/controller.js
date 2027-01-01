@@ -13,4 +13,10 @@ export const controller = {
   async patch(req, res) {
     ok(res, await s.patch(req.user, req.params.id, req.input));
   },
+  async resetPassword(req, res) {
+    ok(
+      res,
+      await s.resetPasswordByAdmin(req.user, req.params.id, req.input),
+    );
+  },
 };

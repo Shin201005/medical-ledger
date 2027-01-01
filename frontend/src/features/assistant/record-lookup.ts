@@ -98,15 +98,26 @@ export function parseRecordRequest(
   )
     return null;
   const idOnly = id && question.trim().toLowerCase() === id.toLowerCase();
-  if (!idOnly && !((isStatus || isNext) && (hasRecord || id || lastRecordId)))
+  const listOwnRecords =
+    !id &&
+    /\b(ho so|benh an|ket qua kham)\b/.test(normalized) &&
+    /\b(cua toi|cua minh|co may|bao nhieu|danh sach)\b/.test(normalized) &&
+    !/\b(tai|chia se|tao|ky|phat hanh|dinh chi|thu hoi|xoa|huy|don thuoc|bac si|chi tiet hon)\b/.test(
+      normalized,
+    );
+  if (
+    !idOnly &&
+    !listOwnRecords &&
+    !((isStatus || isNext) && (hasRecord || id || lastRecordId))
+  )
     return null;
-  const title = id ? "" : recordTitle(question, normalized);
+  const title = id || listOwnRecords ? "" : recordTitle(question, normalized);
   const owned = /\b(cua toi|cua minh|my (?:medical )?record)\b/.test(
     normalized,
   );
   return {
     action: isNext ? "next" : "status",
-    id: id || (!title && !owned ? lastRecordId : undefined),
+    id: id || (!title && !owned && !listOwnRecords ? lastRecordId : undefined),
     title: title || undefined,
     owned,
   };

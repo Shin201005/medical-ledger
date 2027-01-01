@@ -1,9 +1,14 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { BookOpen, MessageCircle, Search, Send, X } from "lucide-react";
+import { BookOpen, MessageCircle, Search, Send, Trash2, X } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useSession, type User } from "../auth/Session";
 import { api } from "../../services/api";
-import { getGuidance, normalizeQuestion } from "./guidance";
+import {
+  getAccountStatusAnswer,
+  getGuidance,
+  looksClinical,
+} from "./guidance";
+import { parseDataLookup, runDataLookup } from "./data-lookup";
 import {
   lookUpRecord,
   parseRecordRequest,
@@ -18,6 +23,7 @@ type Product = {
   name: string;
   quantity: number;
   unit: string;
+  price?: string | number;
   description: string;
 };
 type Message = {
@@ -26,6 +32,7 @@ type Message = {
   text: string;
   link?: { to: string; label: string };
   products?: Product[];
+  warnings?: string[];
   choices?: RecordChoice[];
   action?: RecordAction;
 };
@@ -36,17 +43,20 @@ const productExamples = [
   "Nước muối 0,9%",
 ];
 const helpExamples: Record<string, string[]> = {
-  ADMIN: ["Duyệt eKYC thế nào?", "Cấp whitelist cho cơ sở"],
-  ISSUER: ["Tạo PDF kết quả khám", "Bước tiếp theo của hồ sơ"],
-  HOLDER: ["Trạng thái hồ sơ của tôi", "How do I share a medical record?"],
-  MANAGER: ["Xem hồ sơ y tế", "Tải kết quả khám"],
+  ADMIN: ["Duyệt eKYC thế nào?", "Cấp whitelist và gắn cơ sở", "Kiểm tra nhật ký nghiệp vụ"],
+  ISSUER: ["Tạo PDF kết quả khám", "Bước tiếp theo của hồ sơ", "Làm sạch CSV xét nghiệm"],
+  HOLDER: ["Trạng thái eKYC của tôi", "Trạng thái hồ sơ của tôi", "Chia sẻ hồ sơ cho bác sĩ"],
+  MANAGER: ["Kiểm tra nhật ký nghiệp vụ", "Đình chỉ hồ sơ thế nào?", "Xem hồ sơ y tế"],
 };
 
-function looksClinical(text: string) {
-  // Câu hỏi lâm sàng được xử lý cục bộ và không bao giờ gửi sang danh mục sản phẩm.
-  return /\b(chan doan|trieu chung|dieu tri|lieu dung|nen uong|nen dung|uong thuoc gi|dung thuoc gi|thuoc gi (cho|tri|chua)|thuoc (tri|chua)|bi .+ (uong|dung) gi)\b/.test(
-    normalizeQuestion(text),
-  );
+const clinicalRefusal =
+  "Mình chỉ hỗ trợ hướng dẫn thao tác hệ thống và tra cứu hồ sơ/sản phẩm theo quyền. Vui lòng trao đổi với bác sĩ hoặc nhân viên y tế về chẩn đoán, triệu chứng, chọn thuốc hay liều dùng.";
+
+function formatPrice(price: Product["price"]) {
+  if (price === undefined || price === null || price === "") return null;
+  const amount = Number(price);
+  if (!Number.isFinite(amount)) return null;
+  return `${amount.toLocaleString("vi-VN")} đ`;
 }
 
 function productQuery(question: string) {
@@ -78,34 +88,37 @@ async function findProducts(
   inStock: boolean,
 ): Promise<Omit<Message, "id" | "author">> {
   if (looksClinical(query)) {
-    return {
-      text: "Mình hỗ trợ tìm sản phẩm theo tên, mã hoặc quy cách trong danh mục. Hãy hỏi nhân viên y tế về chẩn đoán, chọn thuốc hoặc liều dùng.",
-    };
+    return { text: clinicalRefusal };
   }
 
   // Dùng lại API tra cứu danh mục; backend tự kiểm tra vai trò, cơ sở và quy tắc đối khớp.
-  const result = await api<{ matches: { product: Product }[] }>(
-    "/products/search-text",
-    {
-      method: "POST",
-      body: JSON.stringify({
-        text: query,
-        inStock,
-        size: getRequestedSize(query),
-      }),
-    },
-  );
+  const result = await api<{
+    matches: { product: Product }[];
+    warnings?: string[];
+  }>("/products/search-text", {
+    method: "POST",
+    body: JSON.stringify({
+      text: query,
+      inStock,
+      size: getRequestedSize(query),
+    }),
+  });
   const products = result.matches.slice(0, 5).map(({ product }) => product);
+  const warnings = (result.warnings || []).filter(
+    (warning) => !warning.startsWith("Kết quả là gợi ý theo chữ đọc từ nhãn"),
+  );
   if (!products.length) {
     return {
       text: inStock
         ? "Không tìm thấy sản phẩm phù hợp còn hàng trong danh mục bạn được xem."
         : "Không tìm thấy sản phẩm phù hợp trong danh mục bạn được xem. Thử nhập tên ngắn hơn hoặc dùng mã sản phẩm.",
+      warnings: warnings.length ? warnings : undefined,
     };
   }
   return {
-    text: `Có ${products.length} gợi ý ${inStock ? "còn hàng " : ""}từ danh mục. Kiểm tra tên và quy cách trên từng kết quả.`,
+    text: `Có ${products.length} gợi ý ${inStock ? "còn hàng " : ""}từ danh mục. Kiểm tra tên, đơn giá và quy cách trên từng kết quả.`,
     products,
+    warnings: warnings.length ? warnings : undefined,
     link: { to: "/products", label: "Mở danh mục sản phẩm" },
   };
 }
@@ -239,11 +252,27 @@ function Chat({
     append(channel, "user", { text: question });
     setDraft("");
 
+    if (looksClinical(question)) {
+      append(channel, "assistant", { text: clinicalRefusal });
+      return;
+    }
+
+    if (channel === "help") {
+      const accountAnswer = getAccountStatusAnswer(question, user);
+      if (accountAnswer) {
+        if (accountAnswer.topic) guideTopic.current = accountAnswer.topic;
+        append(channel, "assistant", accountAnswer);
+        return;
+      }
+    }
+
+    const dataLookup =
+      channel === "help" ? parseDataLookup(question, user.role) : null;
     const recordRequest =
-      channel === "help"
+      channel === "help" && !dataLookup
         ? parseRecordRequest(question, lastRecordId.current)
         : null;
-    if (channel === "help" && !recordRequest) {
+    if (channel === "help" && !dataLookup && !recordRequest) {
       const answer = getGuidance(question, user.role, guideTopic.current);
       guideTopic.current = answer.topic;
       append(channel, "assistant", answer);
@@ -252,7 +281,11 @@ function Chat({
 
     setPending(channel);
     try {
-      if (recordRequest) {
+      if (dataLookup) {
+        const answer = await runDataLookup(dataLookup, user);
+        if (answer.topic) guideTopic.current = answer.topic;
+        append(channel, "assistant", answer);
+      } else if (recordRequest) {
         const answer = await lookUpRecord(recordRequest, user);
         if (answer.recordId) lastRecordId.current = answer.recordId;
         else lastRecordId.current = undefined;
@@ -288,10 +321,20 @@ function Chat({
     if (available) void ask(draft.trim(), mode);
   }
 
-  const heading = mode === "help" ? "Hướng dẫn sử dụng" : "Tìm sản phẩm";
+  function clearHistory() {
+    setHistory((previous) => ({ ...previous, [mode]: [] }));
+    if (mode === "help") {
+      guideTopic.current = undefined;
+      lastRecordId.current = undefined;
+    } else {
+      lastProductQuery.current = undefined;
+    }
+  }
+
+  const heading = mode === "help" ? "Hỏi đáp & Tra cứu" : "Tìm sản phẩm";
   return (
     <section className="flex min-h-0 flex-1 flex-col" aria-label={heading}>
-      <div className="flex shrink-0 flex-wrap gap-2 border-b border-slate-200 p-3">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-200 p-3">
         {(["help", "products"] as const).map((channel) => (
           <button
             key={channel}
@@ -304,15 +347,27 @@ function Chat({
             }}
           >
             {channel === "help" ? <BookOpen size={16} /> : <Search size={16} />}
-            {channel === "help" ? "Hướng dẫn sử dụng" : "Tìm sản phẩm"}
+            {channel === "help" ? "Hỏi đáp & Tra cứu" : "Tìm sản phẩm"}
           </button>
         ))}
+        {messages.length > 0 && (
+          <button
+            type="button"
+            className="secondary ml-auto inline-flex items-center gap-1 !px-2 !py-1.5 !text-xs"
+            aria-label="Xóa hội thoại"
+            title="Xóa hội thoại"
+            onClick={clearHistory}
+          >
+            <Trash2 size={14} aria-hidden /> Xóa
+          </button>
+        )}
       </div>
 
       {!available ? (
         <p className="m-0 p-5 text-sm text-slate-600">
           Danh mục sản phẩm dành cho ADMIN và ISSUER. Bạn có thể chuyển sang
-          Hướng dẫn sử dụng để hỏi thao tác theo vai trò.
+          Hỏi đáp &amp; Tra cứu để hỏi thao tác hoặc tra cứu thông tin theo vai
+          trò.
         </p>
       ) : (
         <>
@@ -326,7 +381,7 @@ function Chat({
               <div className="max-w-2xl rounded-xl border border-slate-200 bg-white p-4 text-sm">
                 <p className="m-0">
                   {mode === "help"
-                    ? "Bạn muốn thao tác gì trên hệ thống?"
+                    ? "Bạn cần hỏi hướng dẫn thao tác hay tra cứu thông tin gì trên hệ thống?"
                     : "Nhập tên, mã hoặc quy cách sản phẩm. Kết quả được lấy từ danh mục bạn có quyền xem."}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -355,27 +410,40 @@ function Chat({
                   {message.author === "user" ? "Bạn" : "Trợ lý"}
                 </span>
                 <p className="mb-0 mt-1 whitespace-pre-wrap">{message.text}</p>
+                {message.warnings && message.warnings.length > 0 && (
+                  <div className="mt-2 space-y-1 rounded-lg bg-amber-50 px-2.5 py-2 text-xs text-amber-900">
+                    {message.warnings.map((warning, index) => (
+                      <p key={index} className="m-0">
+                        {warning}
+                      </p>
+                    ))}
+                  </div>
+                )}
                 {message.products && (
                   <ul className="mt-3 space-y-2 p-0">
-                    {message.products.map((product) => (
-                      <li
-                        key={product.id}
-                        className="list-none rounded-lg border border-slate-200 p-3"
-                      >
-                        <strong>{product.name}</strong>
-                        <p className="m-0 text-xs text-slate-600">
-                          Mã {product.code} · Tồn kho {product.quantity}{" "}
-                          {product.unit}
-                        </p>
-                        {product.description && (
-                          <p className="mb-0 mt-1 text-xs">
-                            {product.description.length > 160
-                              ? `${product.description.slice(0, 160)}…`
-                              : product.description}
+                    {message.products.map((product) => {
+                      const price = formatPrice(product.price);
+                      return (
+                        <li
+                          key={product.id}
+                          className="list-none rounded-lg border border-slate-200 p-3"
+                        >
+                          <strong>{product.name}</strong>
+                          <p className="m-0 text-xs text-slate-600">
+                            Mã {product.code} · Tồn kho {product.quantity}{" "}
+                            {product.unit}
+                            {price ? ` · Giá ${price}` : ""}
                           </p>
-                        )}
-                      </li>
-                    ))}
+                          {product.description && (
+                            <p className="mb-0 mt-1 text-xs">
+                              {product.description.length > 160
+                                ? `${product.description.slice(0, 160)}…`
+                                : product.description}
+                            </p>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
                 {message.choices && (
@@ -451,7 +519,7 @@ function Chat({
               className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-base"
               placeholder={
                 mode === "help"
-                  ? "Nhập câu hỏi về thao tác…"
+                  ? "Hỏi thao tác hoặc tra cứu hồ sơ, eKYC, bác sĩ…"
                   : "Nhập tên hoặc mã sản phẩm…"
               }
               value={draft}

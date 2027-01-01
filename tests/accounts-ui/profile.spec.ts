@@ -101,7 +101,10 @@ test("own account edit checks password, displays duplicate error, then signs out
     return false;
   });
   await page.goto("/account/profile");
-  await expect(page.getByLabel("Mã BHYT / CCCD đăng ký")).toBeDisabled();
+  await expect(page.getByLabel("Mã BHYT / CCCD đăng ký")).toBeEnabled();
+  await expect(page.getByLabel("Ngày sinh đăng ký")).toBeEnabled();
+  await page.getByLabel("Mã BHYT / CCCD đăng ký").fill("DN6010123456789");
+  await page.getByLabel("Ngày sinh đăng ký").fill("2001-05-20");
   await page.getByLabel("Email tài khoản").fill("taken@test.invalid");
   await page
     .getByLabel("Mật khẩu hiện tại để lưu thông tin")

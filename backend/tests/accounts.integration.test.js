@@ -136,7 +136,6 @@ check(
     for (const field of [
       { role: "ADMIN" },
       { wallet: "0x" + "1".repeat(40) },
-      { insuranceId: "0000000001" },
       { ekycStatus: "APPROVED" },
       { passwordHash: "fake" },
     ])

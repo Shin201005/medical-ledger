@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { safeEqual } from "../src/middlewares/security.js";
 import { recordSchema } from "../src/modules/medical-records/validation.js";
-import { createUserSchema } from "../src/modules/users/validation.js";
+import {
+  createUserSchema,
+  selfProfileSchema,
+  adminResetPasswordSchema,
+} from "../src/modules/users/validation.js";
+import { resetPasswordByAdmin } from "../src/modules/users/service.js";
 import { operationSchema } from "../src/modules/blockchain/validation.js";
 import { profileSchema as patientProfileSchema } from "../src/modules/patients/validation.js";
 import { profileSchema as doctorProfileSchema } from "../src/modules/doctors/validation.js";
@@ -80,5 +85,87 @@ test("RBAC/ABAC hardening blocks profile eKYC bypass, fail-open audit and manage
         crypto.randomUUID(),
       ),
     { status: 403, code: "CLINICAL_DATA_FORBIDDEN" },
+  );
+});
+
+test("self profile allows insuranceId/birthDate while blocking privileged fields, and admin reset validates strictly", async () => {
+  const userId = crypto.randomUUID();
+  // Tự cập nhật hồ sơ cho phép mã BHYT/CCCD và ngày sinh nhưng vẫn chặn trường đặc quyền.
+  assert.equal(
+    selfProfileSchema.safeParse({
+      insuranceId: "DN4010123456789",
+      birthDate: "2001-05-20",
+      currentPassword: "Current-password-123!",
+    }).success,
+    true,
+  );
+  assert.equal(
+    selfProfileSchema.safeParse({
+      insuranceId: "sai-dinh-dang",
+      currentPassword: "Current-password-123!",
+    }).success,
+    false,
+  );
+  assert.equal(
+    selfProfileSchema.safeParse({
+      role: "ADMIN",
+      currentPassword: "Current-password-123!",
+    }).success,
+    false,
+  );
+
+  // Schema cấp lại mật khẩu của ADMIN kiểm tra độ dài, khớp xác nhận và cấm dư trường.
+  assert.equal(
+    adminResetPasswordSchema.safeParse({
+      currentPassword: "Admin-password-123!",
+      newPassword: "New-Password-12345!",
+      confirmPassword: "New-Password-12345!",
+    }).success,
+    true,
+  );
+  assert.equal(
+    adminResetPasswordSchema.safeParse({
+      currentPassword: "Admin-password-123!",
+      newPassword: "New-Password-12345!",
+      confirmPassword: "Khac-Password-12345!",
+    }).success,
+    false,
+  );
+  assert.equal(
+    adminResetPasswordSchema.safeParse({
+      currentPassword: "Admin-password-123!",
+      newPassword: "short",
+      confirmPassword: "short",
+    }).success,
+    false,
+  );
+  assert.equal(
+    adminResetPasswordSchema.safeParse({
+      currentPassword: "Admin-password-123!",
+      newPassword: "New-Password-12345!",
+      confirmPassword: "New-Password-12345!",
+      role: "ADMIN",
+    }).success,
+    false,
+  );
+
+  // Không phải ADMIN hoặc tự cấp lại cho chính mình đều bị từ chối trước khi đụng DB.
+  await assert.rejects(
+    () =>
+      resetPasswordByAdmin(
+        { id: userId, role: "ISSUER" },
+        crypto.randomUUID(),
+        { currentPassword: "x", newPassword: "New-Password-12345!" },
+      ),
+    { status: 403, code: "ADMIN_ONLY" },
+  );
+  await assert.rejects(
+    () =>
+      resetPasswordByAdmin(
+        { id: userId, role: "ADMIN" },
+        userId.toUpperCase(),
+        { currentPassword: "x", newPassword: "New-Password-12345!" },
+      ),
+    { status: 422, code: "CANNOT_DISABLE_SELF" },
   );
 });

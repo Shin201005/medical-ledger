@@ -148,7 +148,7 @@ export async function patch(actor, id, input, proof = {}) {
   );
   if (actor.id === id)
     assert(
-      !["active", "role", "organizationId", "insuranceId", "birthDate"].some(
+      !["active", "role", "organizationId"].some(
         (k) => input[k] !== undefined,
       ),
       422,
@@ -209,12 +209,19 @@ export async function patch(actor, id, input, proof = {}) {
         );
     }
     const rows = await profiles.findAll({ where: { userId: id }, transaction });
-    const p =
+    let p =
       rows.find((p) => p.kind === "PATIENT") ||
       rows.find((p) => p.kind === "DOCTOR");
     const identityFields = ["insuranceId", "birthDate"].filter(
       (k) => input[k] !== undefined,
     );
+    // Tự khởi tạo hồ sơ PATIENT nếu tài khoản HOLDER chưa có hồ sơ khi cập nhật BHYT/ngày sinh.
+    if (identityFields.length && !p && u.role === "HOLDER") {
+      p = await profiles.create(
+        { userId: id, kind: "PATIENT", data: {} },
+        { transaction },
+      );
+    }
     if (identityFields.length) assert(p, 422, "PROFILE_REQUIRED");
     const identityChanged =
       (input.name !== undefined && input.name !== u.name) ||
@@ -256,4 +263,42 @@ export async function patch(actor, id, input, proof = {}) {
     );
   });
   return detail(actor, id);
+}
+
+export async function resetPasswordByAdmin(actor, id, input) {
+  assert(actor.role === "ADMIN", 403, "ADMIN_ONLY");
+  id = id.toLowerCase();
+  assert(actor.id !== id, 422, "CANNOT_DISABLE_SELF");
+  const admin = await users.findByPk(actor.id);
+  assert(admin?.active && admin.role === "ADMIN", 403, "ADMIN_ONLY");
+  assert(
+    await bcrypt.compare(input.currentPassword, admin.passwordHash),
+    422,
+    "CURRENT_PASSWORD_INCORRECT",
+  );
+  const newHash = await bcrypt.hash(input.newPassword, 12);
+  await db.transaction(async (transaction) => {
+    // Khóa bản ghi ADMIN và tài khoản đích để xác nhận mật khẩu hiện tại vẫn khớp và hủy toàn bộ phiên cũ.
+    const lockedAdmin = await users.findByPk(actor.id, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    assert(
+      lockedAdmin?.active &&
+        lockedAdmin.role === "ADMIN" &&
+        lockedAdmin.passwordHash === admin.passwordHash,
+      422,
+      "CURRENT_PASSWORD_INCORRECT",
+    );
+    const target = await users.findByPk(id, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    assert(target, 404, "USER_NOT_FOUND");
+    assert(target.role !== "ADMIN", 403, "ADMIN_PASSWORD_RESET_FORBIDDEN");
+    await target.update({ passwordHash: newHash }, { transaction });
+    await Session.destroy({ where: { userId: target.id }, transaction });
+    await audit(actor.id, "ADMIN_PASSWORD_RESET", null, "OK", transaction);
+  });
+  return { id, reset: true };
 }
