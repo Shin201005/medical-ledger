@@ -83,7 +83,7 @@ export function rankPackages(query, rows) {
         ],
       };
     })
-    .filter((m) => m.score >= 40)
+    .filter((m) => m.score >= 50)
     .sort((a, b) => b.score - a.score)
     .slice(0, 10);
 }

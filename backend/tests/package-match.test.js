@@ -39,3 +39,24 @@ test("Reject malformed feature payloads rather than accepting non-finite/unbound
     false,
   );
 });
+
+test("Reject unrelated white-background packages below score threshold 50", () => {
+  const queryHist = Array.from({ length: 96 }, (_, i) => (i === 0 ? 0.85 : i === 1 ? 0.15 : 0));
+  const otherHist = Array.from({ length: 96 }, (_, i) => (i === 0 ? 0.85 : i === 2 ? 0.15 : 0));
+  const queryDesc = {
+    version: 1,
+    histogram: queryHist,
+    dhash: "10101010".repeat(8),
+    orb: Array.from({ length: 40 }, () => "00".repeat(32)),
+  };
+  const unrelatedCard = {
+    product: { id: "unrelated", name: "Ibuprofen 200 mg" },
+    descriptor: {
+      version: 1,
+      histogram: otherHist,
+      dhash: "11001100".repeat(8),
+      orb: Array.from({ length: 40 }, () => "ff".repeat(32)),
+    },
+  };
+  assert.deepEqual(rankPackages(queryDesc, [unrelatedCard]), []);
+});

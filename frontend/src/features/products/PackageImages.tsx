@@ -173,8 +173,9 @@ export function PackageImages({
       {result?.matches && (
         <>
           <p role="status">
-            {result.matches.length} gợi ý từ {result.catalogSize} ảnh mẫu. Điểm
-            xếp hạng không phải xác suất chính xác.
+            {result.matches.length > 0
+              ? `${result.matches.length} gợi ý từ ${result.catalogSize} ảnh mẫu. Điểm xếp hạng không phải xác suất chính xác.`
+              : `Không tìm thấy ảnh mẫu nào đủ độ giống trong ${result.catalogSize} ảnh mẫu (cần khớp họa tiết hoặc cùng mặt bao bì với ảnh mẫu đã lưu).`}
           </p>
           <div className="package-results">
             {result.matches.map((m) => (
