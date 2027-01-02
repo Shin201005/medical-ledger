@@ -728,9 +728,7 @@ Nếu chưa có Pinata, chọn `STORAGE_PROVIDER=local`, giữ `IPFS_API=http://
 
 ### Dung lượng và RAM
 
-Máy demo của người vận hành đã ghi nhận khoảng **30GB** để chạy đầy đủ. Con số phụ thuộc cách đo (`docker system df` có thể khác dung lượng VHDX), phiên bản package, cache và dữ liệu. Đây không phải kích thước mã nguồn.
-
-Để cài/build trên máy mới nên dự trù **45–60GB dung lượng trống ở ổ lưu Docker**, gồm khoảng trống build/cập nhật và dữ liệu; đây là dự phòng, không nói ứng dụng chắc chắn chiếm60GB. Không Docker cũng có thể cần hàng chục GB do Node/Python/model/DB; nên chuẩn bị35–40GB trống, WSL khoảng45–50GB tùy bản cài. Backup tính riêng. RAM vật lý16GB là mức khuyến nghị cho demo đủ dịch vụ một node; máy8GB có thể thiếu/chậm. Chưa đo cài sạch mọi cấu hình.
+Nên để trống khoảng **30GB** dung lượng ổ đĩa khi chạy đầy đủ dịch vụ Docker (image, model AI, cache và dữ liệu) và khuyến nghị **16GB RAM** để chạy mượt (máy 8GB có thể chậm khi bật đủ dịch vụ).
 
 ### 6.1. Khởi động lần đầu
 

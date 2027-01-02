@@ -67,6 +67,32 @@ function expected(probe: Probe, state: Catalog, product: Product) {
     note: probe.id === "query" ? "Query enforced=false không thay đổi cờ trên server; kết quả phụ thuộc quyền thật và cờ backend." : "HTTP 200 ở đây ghi trực tiếp tên/số lượng vào medical_products. Khi bật bảo vệ, HOLDER bị RBAC chặn; ISSUER chỉ sửa cùng cơ sở." };
 }
 
+function describeCrudNote(
+  action: "thêm" | "sửa" | "xóa mềm",
+  status: number,
+  state: Catalog,
+  targetOrgId: string,
+) {
+  const { role, organizationId } = state.actor;
+  const isAdmin = role === "ADMIN";
+  const sameOrg = role === "ISSUER" && !!organizationId && organizationId === targetOrgId;
+  const allowed = isAdmin || sameOrg;
+  if (status === 409)
+    return "Mã sản phẩm đã tồn tại trong cơ sở (kể cả bản đã xóa mềm); database không thay đổi.";
+  if (status === 422)
+    return "Dữ liệu gửi lên chưa hợp lệ theo schema; database không thay đổi.";
+  if (status === 403) {
+    if (!["ADMIN", "ISSUER"].includes(role))
+      return `Bị chặn bởi RBAC (DEMO_ROLE_FORBIDDEN): vai trò ${role} không có quyền ${action} sản phẩm. Database không thay đổi.`;
+    return `Bị chặn bởi ABAC (DEMO_SCOPE_FORBIDDEN): tài khoản ${role} chỉ được ${action} sản phẩm thuộc cơ sở của mình. Database không thay đổi.`;
+  }
+  if (!state.enforced && !allowed)
+    return `LỖ HỔNG ĐANG BẬT (ENFORCED=false): dù tài khoản ${role} không đủ quyền/phạm vi, hệ thống vẫn cho ${action} trực tiếp bảng medical_products.`;
+  if (isAdmin)
+    return `Tài khoản ADMIN có quyền toàn hệ thống nên được phép ${action} sản phẩm ở mọi cơ sở.${!state.enforced ? " (Để minh họa lỗ hổng, hãy thử bằng HOLDER hoặc ISSUER khác cơ sở.)" : ""}`;
+  return `Tài khoản ISSUER thao tác đúng sản phẩm thuộc cơ sở của mình nên được phép ${action}.${!state.enforced ? " (Để minh họa lỗ hổng ABAC, hãy thử với cơ sở khác.)" : ""}`;
+}
+
 export function AuthorizationLab() {
   const { user } = useSession();
   const [catalog, setCatalog] = useState<Catalog>();
@@ -242,9 +268,7 @@ export function AuthorizationLab() {
         response: response.payload,
         enforced: current.enforced,
         expected: expectedStatus,
-        note: isNew
-          ? "HTTP 201 thêm bản ghi thật vào medical_products. Khi ENFORCED=true, HOLDER bị RBAC chặn và ISSUER chỉ được thêm vào đúng cơ sở của mình."
-          : "HTTP 200 cập nhật trực tiếp bản ghi trong medical_products. Khi ENFORCED=true, HOLDER bị RBAC chặn và ISSUER chỉ sửa cùng cơ sở.",
+        note: describeCrudNote(isNew ? "thêm" : "sửa", response.status, current, targetOrgId),
       }, ...items].slice(0, 20));
       if (response.status === 200 || response.status === 201) {
         const savedId = response.payload?.data?.product?.id;
@@ -283,7 +307,7 @@ export function AuthorizationLab() {
         response: response.payload,
         enforced: current.enforced,
         expected: !current.enforced || allowed ? 200 : 403,
-        note: "HTTP 200 xóa mềm trực tiếp bản ghi trong medical_products (giữ mã cũ và nhật ký audit). Khi ENFORCED=true, HOLDER bị RBAC chặn và ISSUER chỉ xóa sản phẩm cùng cơ sở.",
+        note: describeCrudNote("xóa mềm", response.status, current, p.organizationId),
       }, ...items].slice(0, 20));
       if (response.status === 200) {
         setNotice(`Đã xóa mềm sản phẩm ${p.code} trong bảng medical_products.`);
